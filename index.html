@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sikkim trip tracker</title>
-<meta name="claude:search" content="A phone-friendly trip companion for a December group tour of Darjeeling, Sikkim and Kolkata. It shows the day-by-day plan with tick boxes and a next-up card, and a budget where actual costs go next to the estimates, named expenses can be inserted anywhere, parts of the trip can be switched off, extra places can be added after Kolkata, and a grand total per person and per group is shown in rupees and taka. It looks like a travel itinerary and expense tracker with a mountain route profile and a bottom tab bar.">
+<meta name="claude:search" content="A phone-friendly trip companion for a December group tour of Darjeeling, Sikkim and Kolkata. It shows the day-by-day plan with tick boxes and a next-up card, and a budget where actual costs go next to the estimates, named expenses can be inserted anywhere, parts of the trip can be switched off, extra places can be added after Kolkata, a grand total per person and per group is shown in rupees and taka, and a shopping list with prices and bought ticks can be added to the total. It looks like a travel itinerary and expense tracker with a mountain route profile and a bottom tab bar.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,400..800&display=swap" rel="stylesheet">
 <style id="css">
@@ -41,17 +41,19 @@ try { const l = JSON.parse(localStorage.getItem(LS) || 'null'); if (l && (l.upda
 S.done ||= {}; S.actual ||= {}; S.lists ||= {}; S.rows ||= {}; S.order ||= {}; S.places ||= [];
 S.cut ||= {darjeeling: false, kolkata: false};
 S.group ||= D.group; S.rate ||= D.rate; S.kolPeople ||= S.group;
-const HEADSRC = "<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Sikkim trip tracker</title>\n<meta name=\"claude:search\" content=\"A phone-friendly trip companion for a December group tour of Darjeeling, Sikkim and Kolkata. It shows the day-by-day plan with tick boxes and a next-up card, and a budget where actual costs go next to the estimates, named expenses can be inserted anywhere, parts of the trip can be switched off, extra places can be added after Kolkata, and a grand total per person and per group is shown in rupees and taka. It looks like a travel itinerary and expense tracker with a mountain route profile and a bottom tab bar.\">\n<link rel=\"preconnect\" href=\"https://fonts.googleapis.com\"><link rel=\"preconnect\" href=\"https://fonts.gstatic.com\" crossorigin>\n<link href=\"https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,400..800&display=swap\" rel=\"stylesheet\">\n";
+S.shop ||= []; if (S.shopInTotal === undefined) S.shopInTotal = false;
+const HEADSRC = "<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Sikkim trip tracker</title>\n<meta name=\"claude:search\" content=\"A phone-friendly trip companion for a December group tour of Darjeeling, Sikkim and Kolkata. It shows the day-by-day plan with tick boxes and a next-up card, and a budget where actual costs go next to the estimates, named expenses can be inserted anywhere, parts of the trip can be switched off, extra places can be added after Kolkata, a grand total per person and per group is shown in rupees and taka, and a shopping list with prices and bought ticks can be added to the total. It looks like a travel itinerary and expense tracker with a mountain route profile and a bottom tab bar.\">\n<link rel=\"preconnect\" href=\"https://fonts.googleapis.com\"><link rel=\"preconnect\" href=\"https://fonts.gstatic.com\" crossorigin>\n<link href=\"https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,400..800&display=swap\" rel=\"stylesheet\">\n";
 const START = new Date(2026, 11, 15);
 const PLACES = ['Dhaka','Darjeeling','Kurseong','Gangtok','Lachung','Zero Point','Changu','Gangtok','Siliguri','Kolkata','Christmas','Home'];
 const ALT = [10, 2045, 1900, 1650, 2700, 4700, 3750, 1650, 120, 10, 10, 10];
 const BASE = Object.fromEntries(D.budget.map(l => [l.id, l]));
 const DJ = new Set(['f-jeep16', 'f-djhotel', 'e-djcar', 'e-djgt', 'a-kurseong']);
 const KEYS = Object.keys(D.kinds);
-const TABS = [['plan', 'Plan'], ['budget', 'Budget'], ['lists', 'Lists']];
+const TABS = [['plan', 'Plan'], ['budget', 'Budget'], ['lists', 'Lists'], ['shop', 'Shopping']];
 const ICON = {
   plan: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M2 20l6-13 4 7 3-4 7 10z"/></svg>',
   budget: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="6" width="18" height="14" rx="2"/><path d="M3 10h18M16 15h2"/></svg>',
+  shop: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l-1.2 12H6.2z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/></svg>',
   lists: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 6h10M10 12h10M10 18h10M3.5 6l1.5 1.5L7.5 5M3.5 12l1.5 1.5 2.5-2.5M3.5 18l1.5 1.5 2.5-2.5"/></svg>'
 };
 const inr = v => '₹' + Math.round(v).toLocaleString('en-IN');
@@ -103,12 +105,19 @@ function secTotal(sec) {
   }
   return t;
 }
+function shopT() {
+  let total = 0, bought = 0, n = 0, nb = 0;
+  for (const x of S.shop) { const v = (+x.price || 0) * (+x.qty || 1); total += v; n++; if (x.bought) { bought += v; nb++; } }
+  return {total, bought, left: total - bought, n, nb};
+}
 function totals() {
   const t = {secs: {}, pp: {lo: 0, hi: 0, proj: 0, paid: 0}, grp: {lo: 0, hi: 0, proj: 0, paid: 0}};
   for (const s of sections()) {
     const x = secTotal(s.key), n = people(s.key); t.secs[s.key] = x;
     for (const f of ['lo', 'hi', 'proj', 'paid']) { t.pp[f] += x[f]; t.grp[f] += x[f] * n; }
   }
+  t.shop = shopT();
+  if (S.shopInTotal) { for (const f of ['lo', 'hi', 'proj']) { t.pp[f] += t.shop.total; t.grp[f] += t.shop.total; } t.pp.paid += t.shop.bought; t.grp.paid += t.shop.bought; }
   return t;
 }
 
@@ -136,7 +145,7 @@ const CSS = `
 .barbtn{border:0;background:none;padding:0;text-align:left;cursor:pointer;display:flex;flex-direction:column;min-height:44px;justify-content:center}
 .barbtn small,.bar small{color:var(--mute);font-size:12px;line-height:1.2}
 .bar>div{display:flex;flex-direction:column}.bar .rt{text-align:right}
-.bnav{display:none;grid-template-columns:repeat(3,minmax(0,1fr))}
+.bnav{display:none;grid-template-columns:repeat(4,minmax(0,1fr))}
 .bnav button{background:none;border:0;min-height:58px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;font-weight:700;color:var(--mute);cursor:pointer}
 .bnav button[aria-current=page]{color:var(--lake)}.bnav svg{width:24px;height:24px}
 .kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:18px 0 4px}
@@ -266,7 +275,32 @@ h2.sec{font-size:20px;margin:26px 0 6px;color:var(--lake)}
 .notes li::before{content:"";position:absolute;left:2px;top:17px;width:7px;height:7px;background:var(--sun);border-radius:2px}
 @media(max-width:700px){.cols{grid-template-columns:1fr}}
 `;
-document.head.insertAdjacentHTML('beforeend', '<style>' + CSS + CSS_PLAN + CSS_BUD + CSS_LIST + '</style>');
+const CSS_SHOP = `
+.shsum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:16px 0 10px}
+.shsum>div{background:var(--card);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column}
+.shsum small{font-size:12px;color:var(--mute)}.shsum b{font-size:clamp(18px,4.5vw,24px);font-weight:800;font-stretch:85%}
+.shsum>div:first-child{background:var(--band);color:#fff}.shsum>div:first-child small{color:#fff;opacity:.85}
+.shf{display:grid;gap:8px;margin:12px 0;background:var(--card);border-radius:12px;padding:12px}
+.shf2{display:grid;grid-template-columns:minmax(0,1fr) 76px auto;gap:8px}
+.shf input.num{width:100%;text-align:right}
+.chips{display:flex;gap:8px;margin:10px 0 4px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:var(--bg);border-radius:99px;min-height:44px;padding:0 16px;font-weight:600;cursor:pointer;font-size:14px}
+.chip[aria-pressed=true]{background:var(--lake);color:#fff;border-color:var(--lake)}
+.shl{list-style:none;margin:0;padding:0}
+.si{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:6px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.sbx{display:flex;align-items:center;justify-content:center;min-height:44px;cursor:pointer}
+.sbx input{width:24px;height:24px;accent-color:var(--lake);margin:0;cursor:pointer}
+.sf{display:grid;gap:4px}
+input.sn{width:100%;font-weight:700;border-color:transparent;background:transparent;padding:6px 8px}
+input.sn:hover,input.sn:focus{border-color:var(--line);background:var(--bg)}
+.sp{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding-left:8px}
+.sp .cur,.sp .x{color:var(--mute)}
+input.spr{width:104px;text-align:right}input.sq{width:64px;text-align:right}
+.lt{margin-left:auto;font-weight:800;padding-right:4px}
+.si.on input.sn{text-decoration:line-through;color:var(--mute)}.si.on .lt{color:var(--mute)}
+@media(max-width:600px){.shsum{gap:6px}.shsum>div{padding:8px 10px}.shsum b{font-size:18px}input.spr{width:86px}input.sq{width:52px}.sp{gap:5px;padding-left:4px}}
+`;
+document.head.insertAdjacentHTML('beforeend', '<style>' + CSS + CSS_PLAN + CSS_BUD + CSS_LIST + CSS_SHOP + '</style>');
 
 /* ---------- dates ---------- */
 function todayIdx() { const t = new Date(); return Math.round((new Date(t.getFullYear(), t.getMonth(), t.getDate()) - START) / 864e5); }
@@ -400,7 +434,7 @@ function secHTML(s) {
 }
 function kpis(t) {
   const r = S.rate;
-  return `<div class="kpi"><div class="l">Grand total, per person</div><div class="v n">${inr(t.pp.proj)}</div><div class="s n">≈ ${bdt(t.pp.proj * r)} · plan ${rng(t.pp.lo, t.pp.hi)}</div></div>
+  return `<div class="kpi"><div class="l">Grand total, per person${S.shopInTotal ? ' (with shopping)' : ''}</div><div class="v n">${inr(t.pp.proj)}</div><div class="s n">≈ ${bdt(t.pp.proj * r)} · plan ${rng(t.pp.lo, t.pp.hi)}</div></div>
     <div class="kpi"><div class="l">Grand total, whole group</div><div class="v n">${inr(t.grp.proj)}</div><div class="s n">≈ ${bdt(t.grp.proj * r)}</div></div>
     <div class="kpi"><div class="l">Paid so far, per person</div><div class="v n">${inr(t.pp.paid)}</div><div class="s n">≈ ${bdt(t.pp.paid * r)}</div></div>`;
 }
@@ -414,7 +448,8 @@ function grand(t) {
     <div class="big n">${inr(t.pp.proj)} <span style="font-size:.5em;font-weight:700">per person</span></div>
     <div class="row2 s"><span class="n">≈ ${bdt(t.pp.proj * r)} per person</span><span class="n">Whole group ${inr(t.grp.proj)} ≈ ${bdt(t.grp.proj * r)}</span><span class="n">Paid so far ${inr(t.pp.paid)} each</span></div>
     <table><thead><tr><th>Part</th><th class="r">Per person</th><th class="r">Group</th></tr></thead>
-    <tbody>${rows}<tr class="tot"><td><b>Grand total</b><span class="basis" style="text-align:left">plan ${rng(t.pp.lo, t.pp.hi)} each</span></td><td class="r n"><b>${inr(t.pp.proj)}</b></td><td class="r n"><b>${inr(t.grp.proj)}</b></td></tr></tbody></table>
+    <tbody>${rows}${S.shopInTotal ? `<tr><td>Shopping list</td><td class="r n">${inr(t.shop.total)}</td><td class="r n">${inr(t.shop.total)}<span class="basis">your list</span></td></tr>` : ''}<tr class="tot"><td><b>Grand total</b><span class="basis" style="text-align:left">plan ${rng(t.pp.lo, t.pp.hi)} each</span></td><td class="r n"><b>${inr(t.pp.proj)}</b></td><td class="r n"><b>${inr(t.grp.proj)}</b></td></tr></tbody></table>
+    ${!S.shopInTotal && t.shop.n ? `<p class="s" style="font-size:13px;margin:10px 0 0">Shopping list (${inr(t.shop.total)}) is not included. Switch it on in the Shopping tab.</p>` : ''}
     <p class="s" style="font-size:13px;margin:10px 0 0">Per person is for someone who does every part that is switched on. Uses your actual where entered, otherwise the middle of the estimate.</p>`;
 }
 function budget() {
@@ -449,7 +484,33 @@ function lists() {
 }
 const cntList = pre => { const n = pre === 'doc-' ? D.docs.length : pre === 'bk-' ? D.bookings.length : D.packing.length; let k = 0; for (let i = 0; i < n; i++) if (S.lists[pre + i]) k++; return [k, n]; };
 
+function shopping() {
+  const s = shopT(), r = S.rate, f = VIEW.shopF || 'all', t = totals();
+  const items = S.shop.filter(x => f === 'all' || (f === 'left' ? !x.bought : x.bought));
+  const list = items.length ? '<ul class="shl">' + items.map(x => `<li class="si${x.bought ? ' on' : ''}">
+      <label class="sbx"><input type="checkbox" data-sb="${x.id}" ${x.bought ? 'checked' : ''} aria-label="Bought ${esc(x.name)}"></label>
+      <div class="sf"><input class="txt sn" data-sname="${x.id}" value="${esc(x.name)}" enterkeyhint="done" aria-label="Item name">
+        <div class="sp"><span class="cur">₹</span><input class="num spr" ${numAttrs} data-sprice="${x.id}" value="${x.price === '' || x.price == null ? '' : x.price}" placeholder="Price" aria-label="Price of ${esc(x.name)}"><span class="x">×</span><input class="num sq" type="number" inputmode="numeric" min="1" step="1" enterkeyhint="done" data-sqty="${x.id}" value="${x.qty || 1}" aria-label="Quantity of ${esc(x.name)}"><span class="lt n" id="lt-${x.id}">${inr((+x.price || 0) * (+x.qty || 1))}</span></div></div>
+      <button class="ic del" data-srm="${x.id}" aria-label="Remove ${esc(x.name)}" title="Remove">×</button></li>`).join('') + '</ul>'
+    : `<p class="empty">${S.shop.length ? (f === 'left' ? 'Everything on the list is bought.' : 'Nothing bought yet.') : 'Nothing on the list yet. Add the first thing you want to buy above.'}</p>`;
+  return `<div class="shsum"><div><small>Shopping total</small><b class="n" id="sh-total">${inr(s.total)}</b><small class="n" id="sh-bdt">≈ ${bdt(s.total * r)}</small></div>
+      <div><small>Bought</small><b class="n" id="sh-bought">${inr(s.bought)}</b><small id="sh-cnt">${s.nb} of ${s.n} items</small></div>
+      <div><small>Still to buy</small><b class="n" id="sh-left">${inr(s.left)}</b><small id="sh-lcnt">${s.n - s.nb} items</small></div></div>
+    <div class="cuts"><label class="sw"><input type="checkbox" role="switch" data-shopin ${S.shopInTotal ? 'checked' : ''}>Add shopping to the trip total</label></div>
+    <p class="help" id="sh-trip" style="margin-top:6px">${shopTripTxt(t)}</p>
+    <form id="shopf" class="shf"><input class="txt" id="shn" placeholder="What to buy, e.g. Darjeeling tea" required enterkeyhint="go" aria-label="Item to buy">
+      <div class="shf2"><input class="num" id="shp" ${numAttrs} placeholder="Price ₹" aria-label="Price in rupees"><input class="num sq" id="shq" type="number" inputmode="numeric" min="1" step="1" value="1" aria-label="Quantity"><button class="btn">Add</button></div></form>
+    <div class="chips" role="group" aria-label="Show">${[['all', 'All'], ['left', 'To buy'], ['done', 'Bought']].map(([k, l]) => `<button class="chip" data-shf="${k}" aria-pressed="${f === k}">${l}</button>`).join('')}</div>
+    <div id="shlist">${list}</div><div style="height:24px"></div>`;
+}
+function shopTripTxt(t) {
+  return S.shopInTotal ? `Trip + shopping: <b class="n">${inr(t.pp.proj)}</b> per person (≈ ${bdt(t.pp.proj * S.rate)}). The Budget grand total includes it.` : 'Off: the Budget grand total leaves shopping out.';
+}
 function bar() {
+  if (tab === 'shop') {
+    const s = shopT();
+    return `<div><small>Shopping total</small><b class="n">${inr(s.total)}</b></div><div><small>Bought</small><b class="n">${s.nb}/${s.n}</b></div><div class="rt"><small>${S.shopInTotal ? 'Trip + shopping' : 'Still to buy'}</small><b class="n">${S.shopInTotal ? inr(totals().pp.proj) : inr(s.left)}</b></div>`;
+  }
   if (tab === 'budget') {
     const t = totals();
     return `<button class="barbtn" data-jump="grand"><small>Grand total per person</small><b class="n">${inr(t.pp.proj)}</b></button><div class="rt"><small>≈ ${bdt(t.pp.proj * S.rate)} each</small><span class="n">Group ${inr(t.grp.proj)}</span></div>`;
@@ -462,7 +523,7 @@ function bar() {
   return `<div><small>Activities done</small><b class="n">${done} / ${total}</b></div><div class="rt"><small>${countdown()}</small><span class="n">${total ? Math.round(done / total * 100) : 0}% complete</span></div>`;
 }
 function renderMain() {
-  $('#main').innerHTML = tab === 'plan' ? plan() : tab === 'budget' ? budget() : lists();
+  $('#main').innerHTML = tab === 'plan' ? plan() : tab === 'budget' ? budget() : tab === 'shop' ? shopping() : lists();
   $('#bar').innerHTML = bar();
   document.querySelectorAll('.tabs [data-tab]').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === tab));
   document.querySelectorAll('.bnav [data-tab]').forEach(b => b.setAttribute('aria-current', b.dataset.tab === tab ? 'page' : 'false'));
@@ -550,6 +611,14 @@ function refresh() {
       }
     }
   }
+  if (tab === 'shop') {
+    const s = shopT(), t = totals();
+    $('#sh-total').textContent = inr(s.total); $('#sh-bdt').textContent = '≈ ' + bdt(s.total * S.rate);
+    $('#sh-bought').textContent = inr(s.bought); $('#sh-cnt').textContent = s.nb + ' of ' + s.n + ' items';
+    $('#sh-left').textContent = inr(s.left); $('#sh-lcnt').textContent = (s.n - s.nb) + ' items';
+    $('#sh-trip').innerHTML = shopTripTxt(t);
+    for (const x of S.shop) { const el = $('#lt-' + x.id); if (el) el.textContent = inr((+x.price || 0) * (+x.qty || 1)); }
+  }
   $('#bar').innerHTML = bar();
   draw();
 }
@@ -592,6 +661,11 @@ app.addEventListener('change', e => {
   else if (ds.kp !== undefined) { const v = Math.round(+el.value); if (v >= 1) S.kolPeople = v; changed(); rerender(); return; }
   else if (ds.pname) { const p = S.places.find(x => x.id === ds.pname); if (p) p.name = el.value.trim(); changed(); rerender(); return; }
   else if (ds.ppl) { const p = S.places.find(x => x.id === ds.ppl), v = Math.round(+el.value); if (p && v >= 1) p.people = v; changed(); rerender(); return; }
+  else if (ds.sb) { const x = S.shop.find(i => i.id === ds.sb); if (x) x.bought = el.checked; el.closest('li').classList.toggle('on', el.checked); if ((VIEW.shopF || 'all') !== 'all') { changed(); rerender(); return; } }
+  else if (ds.sname) { const x = S.shop.find(i => i.id === ds.sname); if (x) x.name = el.value.trim() || x.name; }
+  else if (ds.sprice) { const x = S.shop.find(i => i.id === ds.sprice), v = el.value.trim(); if (x) x.price = v === '' || isNaN(+v) ? '' : Math.max(0, +v); }
+  else if (ds.sqty) { const x = S.shop.find(i => i.id === ds.sqty), v = Math.round(+el.value); if (x) x.qty = v >= 1 ? v : 1; }
+  else if (ds.shopin !== undefined) { S.shopInTotal = el.checked; changed(); rerender('[data-shopin]'); return; }
   else if (el.id === 'g') { const v = Math.round(+el.value); if (v >= 1) { S.group = v; app.querySelectorAll('[data-k=grp]').forEach(x => x.textContent = v); } changed(); rerender(); return; }
   else if (el.id === 'rt') { const v = +el.value; if (v > 0) S.rate = v; changed(); rerender(); return; }
   else return;
@@ -621,6 +695,8 @@ app.addEventListener('click', e => {
     if (i >= 0) o.splice(i, 1); delete S.rows[id]; delete S.actual[id]; changed(); rerender();
   }
   else if (ds.addpl !== undefined) addPlace();
+  else if (ds.srm) { S.shop = S.shop.filter(x => x.id !== ds.srm); changed(); rerender(); }
+  else if (ds.shf) { VIEW.shopF = ds.shf; rememberView(); rerender(); }
   else if (ds.rmpl) {
     if (rmArm !== ds.rmpl) { rmArm = ds.rmpl; t.textContent = 'Tap again to remove'; setTimeout(() => { if (rmArm === ds.rmpl) { rmArm = null; t.textContent = 'Remove place'; } }, 4000); return; }
     rmArm = null;
@@ -638,12 +714,22 @@ app.addEventListener('click', e => {
     const x = totals(), r = S.rate;
     const lines = ['Sikkim–Darjeeling–Kolkata trip · totals', ...sections().filter(s => !secCut(s.key)).map(s => s.title + ': ' + inr(x.secs[s.key].proj) + ' per person'),
       'Grand total per person: ' + inr(x.pp.proj) + ' (≈ ' + bdt(x.pp.proj * r) + ')', 'Whole group: ' + inr(x.grp.proj), 'Paid so far per person: ' + inr(x.pp.paid)];
+    if (S.shopInTotal) lines.splice(lines.length - 3, 0, 'Shopping list: ' + inr(x.shop.total));
     if (S.cut.darjeeling) lines.push('(Darjeeling left out)');
     navigator.clipboard.writeText(lines.join('\n')).then(() => $('#copied').textContent = 'Copied.', () => $('#copied').textContent = 'Copy was blocked; select the totals above instead.');
   }
 });
 app.addEventListener('submit', e => {
-  const f = e.target; if (!f.classList.contains('addact')) return; e.preventDefault();
+  const f = e.target;
+  if (f.id === 'shopf') {
+    e.preventDefault();
+    const name = $('#shn').value.trim(), pv = $('#shp').value.trim(), q = Math.max(1, Math.round(+$('#shq').value) || 1);
+    if (!name) return;
+    S.shop.push({id: uid(), name, price: pv === '' || isNaN(+pv) ? '' : Math.max(0, +pv), qty: q, bought: false});
+    if (VIEW.shopF === 'done') VIEW.shopF = 'all';
+    changed(); rerender('#shn'); return;
+  }
+  if (!f.classList.contains('addact')) return; e.preventDefault();
   const p = S.places.find(x => x.id === f.dataset.pl), inp = f.querySelector('input'), text = inp.value.trim();
   if (!p || !text) return;
   p.acts.push({id: uid(), text}); changed(); rerender(`#place-${p.id} .addact input`);
