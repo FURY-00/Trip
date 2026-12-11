@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sikkim trip tracker</title>
+<meta name="claude:search" content="A phone-friendly trip companion for a December group tour of Darjeeling, Sikkim and Kolkata. It shows the day-by-day plan with tick boxes and a next-up card, and a budget where actual costs go next to the estimates, named expenses can be inserted anywhere, parts of the trip can be switched off, extra places can be added after Kolkata, and a grand total per person and per group is shown in rupees and taka. It looks like a travel itinerary and expense tracker with a mountain route profile and a bottom tab bar.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,400..800&display=swap" rel="stylesheet">
+<style id="css">
+/* VOICE: practical, calm field companion for 7 friends on the road, used one-handed on a phone
+   IDEA: a trekking route card: mountain profile on top, stops below, ticked as you go
+   PICTURE: the trip's altitude ridge (plains → Zero Point → Kolkata) with today's marker; it is also the day navigator
+   COLOUR and TYPE: glacier-lake teal field, prayer-flag red for Kolkata, sun yellow for done; Archivo condensed headings, Archivo body
+   LAYOUT: modest title on the teal band, ridge, tabs (bottom bar on phones) with a sticky total; single column up to 980px */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1417);--ink:light-dark(#14212b,#e6eef0);--mute:light-dark(#5a6873,#93a4ad);--line:light-dark(#dfe5e8,#22343a);--card:light-dark(#f4f7f8,#111e22);--lake:light-dark(#0e6f78,#45b8c2);--band:light-dark(#0e6f78,#0f3d43);--flag:light-dark(#c8283b,#ff6f80);--sun:light-dark(#f2b705,#f5c84a);--good:light-dark(#18794e,#5fd39a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2,h3{font-stretch:80%;line-height:1.05;margin:0;text-wrap:balance}
+button,input,select{font:inherit;color:inherit}
+.wrap{max-width:980px;margin:0 auto;padding:0 max(4vw,16px)}
+.n{font-variant-numeric:tabular-nums;white-space:nowrap}
+.mute{color:var(--mute)}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script type="application/json" id="data">{"group":7,"rate":1.34,"budget":[{"id":"f-jeep16","kind":"fixed","date":"16 Dec","label":"Border → Darjeeling reserved jeep","note":"1 full reserved jeep. Quoted as Border → Kurseong → Darjeeling; Kurseong is now on Day 2, so confirm the route with the driver.","basis":"group","low":8000,"high":8000},{"id":"f-djhotel","kind":"fixed","date":"16–17 Dec","label":"Darjeeling hotel, 2 nights","note":"Rooms for 7","basis":"group","low":6000,"high":6000},{"id":"f-gthotel","kind":"fixed","date":"18, 20, 21 Dec","label":"Gangtok hotel, 3 nights","note":"₹4,020 per night","basis":"group","low":12060,"high":12060},{"id":"f-north","kind":"fixed","date":"19–20 Dec","label":"North Sikkim package (with food)","note":"1 night Lachung, vehicle, 5 meals","basis":"group","low":31500,"high":31500},{"id":"f-zero","kind":"fixed","date":"20 Dec","label":"Zero Point add-on","note":"Saved if snow closes the road","basis":"group","low":4000,"high":4000},{"id":"f-east","kind":"fixed","date":"21 Dec","label":"East Sikkim package (Changu Lake)","note":"Gangtok → Changu Lake → Gangtok","basis":"group","low":7000,"high":7000},{"id":"f-gear","kind":"fixed","date":"20–21 Dec","label":"Jacket & boot rental (snow gear)","note":"For Yumthang, Zero Point and Changu","basis":"group","low":3500,"high":3500},{"id":"e-djcar","kind":"est","date":"17 Dec","label":"Darjeeling sightseeing car","note":"Tiger Hill, Batasia Loop, Ghum, Rock Garden","basis":"group","low":3500,"high":4500},{"id":"e-djgt","kind":"est","date":"18 Dec","label":"Darjeeling → Gangtok reserved jeep","note":"Early-morning departure","basis":"group","low":4500,"high":6000},{"id":"e-gtlocal","kind":"est","date":"22 Dec","label":"Gangtok local sightseeing car","note":"Local spots (was a half day before leaving; now a full day)","basis":"group","low":2500,"high":3500},{"id":"e-return","kind":"est","date":"23 Dec","label":"Gangtok → Siliguri / Changrabandha reserved jeep","note":"Moved from 22 to 23 Dec. Drops the Kolkata group at Siliguri","basis":"group","low":5500,"high":7000},{"id":"e-food","kind":"est","date":"16–22 Dec","label":"Meals outside North Sikkim, 15 meals","note":"₹100 × 15 meals per person (no evening snacks)","basis":"group","low":10500,"high":10500},{"id":"e-entry","kind":"est","date":"16–22 Dec","label":"Entry fees & local taxis","note":"Rock Garden, Batasia, monasteries, shared taxis","basis":"group","low":2100,"high":3500},{"id":"a-kurseong","kind":"added","date":"17 Dec","label":"Kurseong side trip (extra car time)","note":"Darjeeling → Dow Hill, Eagle's Crag → Darjeeling, added to the Day 2 car","basis":"group","low":2000,"high":3000},{"id":"a-gt4","kind":"added","date":"22 Dec","label":"Gangtok hotel, 4th night","note":"Not booked yet. Same rate, ₹4,020","basis":"group","low":4020,"high":4020},{"id":"a-meals","kind":"added","date":"22–23 Dec","label":"Extra meals, 3","note":"22 Dec dinner, 23 Dec breakfast and lunch, at ₹100","basis":"group","low":2100,"high":2100},{"id":"a-ropeway","kind":"added","date":"21 Dec","label":"Changu ropeway tickets","note":"Not in the original budget. Enter the actual price","basis":"pp","low":0,"high":0},{"id":"b-border","kind":"border","date":"16 Dec","label":"Border crossing (Bangladesh side)","note":"Travel tax + port fee, ৳1,600 ≈ ₹1,194","basis":"pp","low":1194,"high":1194},{"id":"k-bus","kind":"kolkata","date":"23 Dec","label":"Siliguri → Kolkata night bus","note":"Christmas week, book early","basis":"pp","low":1500,"high":1500},{"id":"k-hotel","kind":"kolkata","date":"24–25 Dec","label":"Kolkata hotel, 2 nights","note":"Shared rooms near Sudder Street / Esplanade","basis":"pp","low":1000,"high":1500},{"id":"k-food","kind":"kolkata","date":"23–25 Dec","label":"Meals","note":"Siliguri dinner on 23 Dec + Kolkata meals","basis":"pp","low":1500,"high":2000},{"id":"k-local","kind":"kolkata","date":"24–25 Dec","label":"Local transport","note":"Metro, taxis, ferry to Belur/Dakshineswar","basis":"pp","low":300,"high":500},{"id":"k-entry","kind":"kolkata","date":"24–25 Dec","label":"Entry fees & Hooghly boat","note":"Victoria Memorial gallery ₹100 for SAARC passport holders","basis":"pp","low":300,"high":500},{"id":"k-home","kind":"kolkata","date":"26 Dec","label":"Kolkata → Dhaka return","note":"Bus via Petrapole–Benapole. Confirm the fare","basis":"pp","low":1500,"high":2500}],"kinds":{"fixed":"A. Fixed (booked) — from your budget","est":"B. Estimated — from your budget","added":"C. Added for the updated plan (estimated)","border":"D. Border crossing","kolkata":"E. Kolkata add-on — only those going (per person)"},"days":[{"n":0,"date":"15 Dec","wd":"Tue","title":"Dhaka → Burimari (night bus)","stay":"Bus","items":[["","Hotels booked on Booking.com: Darjeeling and Gangtok (near MG Marg)"],["Night","Bus Dhaka → Burimari (৳1,450, outside this budget)"],["","Pack the document folder: passports, visas, photos, photocopies"]]},{"n":1,"date":"16 Dec","wd":"Wed","title":"Border → Darjeeling","stay":"Darjeeling","items":[["Morning","Burimari → Changrabandha: travel tax + port fee on the Bangladesh side, then Indian immigration"],["Target 12 PM","All immigration done (not confirmed: it can take a long time)"],["","Leave by reserved jeep straight to Darjeeling (about 4–5 hours)"],["Evening","If you arrive in time, walk around town: Mall Road, Chowrasta, Observatory Hill, Mahakal Mandir"]]},{"n":2,"date":"17 Dec","wd":"Thu","title":"Darjeeling → Kurseong → Darjeeling","stay":"Darjeeling","items":[["4:00 AM","Tiger Hill sunrise"],["","Ghum Monastery"],["","Batasia Loop"],["","Rock Garden and Ganga Maya Park"],["11:00 AM","Leave for Kurseong"],["","Dow Hill"],["","Eagle's Crag"],["Evening","Back to Darjeeling; pack for an early start"]]},{"n":3,"date":"18 Dec","wd":"Fri","title":"Darjeeling → Gangtok","stay":"Gangtok","items":[["Early","Leave Darjeeling by reserved jeep (4–5 hours)"],["","RANGPO CHECKPOST: get the Sikkim permit and passport seal. Make 6–7 copies of the permit"],["By 12 PM","Hand permit copies to the agency for North Sikkim and Changu Lake"],["","Check in; tell the hotel about the C-form"],["","Explore Gangtok as much as time allows"],["Evening","MG Marg"]]},{"n":4,"date":"19 Dec","wd":"Sat","title":"Gangtok → Lachung (North Sikkim)","stay":"Lachung","items":[["Morning","Leave big luggage at the Gangtok hotel; carry a small bag"],["","Drive to Lachung (6–7 hours)"],["","Waterfalls and viewpoints on the way (Seven Sisters Falls, Naga Falls)"],["Evening","Reach Lachung; dinner is in the package"]]},{"n":5,"date":"20 Dec","wd":"Sun","title":"Zero Point + Yumthang → Gangtok","stay":"Gangtok","items":[["~5:00 AM","Leave for Zero Point first (gets hectic after 12 PM)"],["","Zero Point"],["","Yumthang Valley"],["","Lunch at Lachung (package)"],["Evening","Drive back to Gangtok (6–7 hours); collect luggage"]]},{"n":6,"date":"21 Dec","wd":"Mon","title":"East Sikkim","stay":"Gangtok","items":[["Morning","Changu (Tsomgo) Lake"],["","Changu ropeway (view over 3 borders)"],["","Baba Mandir"],["Afternoon","Back to Gangtok; shopping on MG Marg"]]},{"n":7,"date":"22 Dec","wd":"Tue","title":"Gangtok + party night","stay":"Gangtok","items":[["","Rumtek Monastery"],["","Enchey Monastery"],["","Ganesh Tok and Hanuman Tok"],["","Tashi Viewpoint"],["","Banjhakri Falls"],["","Do Drul Chorten and Namgyal Institute of Tibetology"],["","Gangtok Ropeway"],["","Collect the C-form from the hotel (immigration asks for it)"],["Night","Party around MG Marg"]]},{"n":8,"date":"23 Dec","wd":"Wed","title":"Gangtok → Siliguri → Kolkata / home","stay":"Night bus / home","items":[["By 8:30 AM","Leave Gangtok by reserved jeep"],["","RANGPO: exit seal on the passport. Keep passport and permit ready"],["~1 PM","Kolkata group gets off at Siliguri"],["Before 4 PM","Home group crosses at Changrabandha"],["Evening","Kolkata group: dinner near the bus stand, then the night bus (5–8 PM departures)"]]},{"n":9,"date":"24 Dec","wd":"Thu","title":"Kolkata: sightseeing + shopping","stay":"Kolkata","kolkata":true,"items":[["","Arrive, check in near Esplanade / Sudder Street, freshen up"],["","Victoria Memorial (gallery is closed on Christmas Day, so see it today)"],["","Indian Museum"],["","Dakshineswar Kali Temple"],["","Belur Math"],["","Howrah Bridge and Mullick Ghat Flower Market"],["","College Street and Indian Coffee House"],["","Eden Gardens (outside)"],["Shopping","New Market"],["Shopping","Nahoum & Sons (inside New Market) for Christmas plum cake"],["Shopping","Gariahat Market"],["Shopping","Esplanade / Dharmatala street market"]]},{"n":10,"date":"25 Dec","wd":"Fri","title":"Kolkata: Christmas Day","stay":"Kolkata","kolkata":true,"items":[["8:30 AM","Breakfast near Park Street (expect queues at the old cafés)"],["10:00 AM","St. Paul's Cathedral, after the 8:30 AM service ends; decorated for Christmas"],["11:30 AM","Maidan walk and Victoria Memorial gardens from outside"],["12:30 PM","Lunch near Park Street. Put your name down early"],["2:30 PM","Bow Barracks (Anglo-Indian Christmas) or St. Thomas Church. Check timing locally"],["4:00 PM","Prinsep Ghat and a boat on the Hooghly (sunset just before 5)"],["6:00 PM","Park Street Christmas lights; Allen Park and Park Street Festival if running (check 2026 dates)"],["8:00 PM","Dinner. Expect queues; eat early or snack at street stalls first"]]},{"n":11,"date":"26 Dec","wd":"Sat","title":"Kolkata → Dhaka","stay":"Home","kolkata":true,"items":[["","Return by bus via Petrapole–Benapole (book in advance)"]]}],"docs":["Passport with valid Indian visa","2 photocopies of passport + visa per person (more for permits)","Passport-size photos, 8–10 per person (permits, SIM)","Travel tax receipt","Sikkim permit + 6–7 photocopies (from Rangpo)","C-form from every Sikkim hotel","National ID copy","Hotel confirmations and bus tickets (on phone + printed)","Indian rupees in cash (ATMs are scarce in North Sikkim)"],"packing":["Thermal inner layer, fleece, down/heavy jacket","Woollen cap, gloves, warm socks","Sunglasses (snow glare) and sunscreen, lip balm","Motion-sickness tablets and personal medicines","Power bank and charging cables","Small daypack for the Lachung night","Water bottle","Indian SIM (needs passport, visa and a photo)"],"bookings":[["Darjeeling hotel, 16–17 Dec",true],["Gangtok hotel, 18, 20, 21 Dec",true],["Gangtok hotel, 22 Dec (4th night)",false],["North Sikkim package + Zero Point",true],["East Sikkim package (Changu)",true],["Border → Darjeeling jeep",true],["Darjeeling → Gangtok jeep",false],["Gangtok → Siliguri / border jeep",false],["Siliguri → Kolkata bus (23 Dec)",false],["Kolkata hotel, 24–25 Dec",false],["Kolkata → Dhaka bus (26 Dec)",false]],"notes":["Rangpo is the key stop: Sikkim permit and passport seal on the way in (18 Dec), exit seal on the way out (23 Dec).","North Sikkim and Changu permits are made by the agency from your permit copies; hand them over by noon on 18 Dec.","If snow closes the Zero Point road, the ₹4,000 add-on (₹571 each) is saved. Ask the agency whether foreigners are being allowed to Zero Point this season.","Day 5 is long: Zero Point, Yumthang and the drive back to Gangtok add up to 10–12 hours on the road.","Immigration at Burimari–Changrabandha can be slow, so finishing by 12 PM on 16 Dec is a target, not a certainty. If it runs late you reach Darjeeling after dark; the town walk can move to Day 2 evening.","To cross at Changrabandha before 4 PM on 23 Dec, leave Gangtok by 8:30 AM.","Victoria Memorial's galleries close on Mondays and on Christmas Day, so it is on 24 Dec (a Thursday). SAARC passport holders pay ₹100.","Make sure your visa allows exit through the port you will use (Changrabandha, or Petrapole for the Kolkata group).","Keep ₹1,500–2,000 extra each as an emergency reserve.","Altitude: Zero Point is above 4,500 m. Walk slowly, drink water; a bad headache, vomiting or breathlessness means go down. India emergency number: 112."],"not_included":["Dhaka → Burimari bus (৳1,450) and the bus home from the border","Street food, drinks, the party night, shopping and personal expenses","Indian SIM card"]}</script>
+<script type="application/json" id="state">{"v":1,"group":7,"rate":1.34,"done":{"d0-0":true},"actual":{},"lists":{"bk-0":true,"bk-1":true,"bk-3":true,"bk-4":true,"bk-5":true,"bk-2":false},"updated":1796950255906,"rows":{"c7mwpvk":{"label":"","plan":"","basis":"group"},"c90szt4":{"label":"","plan":"","basis":"group"},"cfejvtb":{"label":"","plan":"","basis":"group"},"c1ze7md":{"label":"","plan":"","basis":"group"}},"order":{"fixed":["f-jeep16","f-djhotel","f-gthotel","f-north","f-zero","f-east","f-gear"],"est":["c7mwpvk","e-djcar","e-djgt","e-gtlocal","e-return","e-food","e-entry","c90szt4"],"added":["c1ze7md","a-kurseong","cfejvtb","a-gt4","a-meals","a-ropeway"],"border":["b-border"],"kolkata":["k-bus","k-hotel","k-food","k-local","k-entry","k-home"]},"places":[],"cut":{"darjeeling":false,"kolkata":false},"kolPeople":7}</script>
+<script id="appjs">
+{
+const $ = (s, r = document) => r.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const D = JSON.parse($('#data').textContent);
+let S = JSON.parse($('#state').textContent || '{}');
+const LS = 'sikkim-trip-v1';
+try { const l = JSON.parse(localStorage.getItem(LS) || 'null'); if (l && (l.updated || 0) > (S.updated || 0)) S = Object.assign(S, l); } catch (e) {}
+S.done ||= {}; S.actual ||= {}; S.lists ||= {}; S.rows ||= {}; S.order ||= {}; S.places ||= [];
+S.cut ||= {darjeeling: false, kolkata: false};
+S.group ||= D.group; S.rate ||= D.rate; S.kolPeople ||= S.group;
+const HEADSRC = "<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Sikkim trip tracker</title>\n<meta name=\"claude:search\" content=\"A phone-friendly trip companion for a December group tour of Darjeeling, Sikkim and Kolkata. It shows the day-by-day plan with tick boxes and a next-up card, and a budget where actual costs go next to the estimates, named expenses can be inserted anywhere, parts of the trip can be switched off, extra places can be added after Kolkata, and a grand total per person and per group is shown in rupees and taka. It looks like a travel itinerary and expense tracker with a mountain route profile and a bottom tab bar.\">\n<link rel=\"preconnect\" href=\"https://fonts.googleapis.com\"><link rel=\"preconnect\" href=\"https://fonts.gstatic.com\" crossorigin>\n<link href=\"https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,400..800&display=swap\" rel=\"stylesheet\">\n";
+const START = new Date(2026, 11, 15);
+const PLACES = ['Dhaka','Darjeeling','Kurseong','Gangtok','Lachung','Zero Point','Changu','Gangtok','Siliguri','Kolkata','Christmas','Home'];
+const ALT = [10, 2045, 1900, 1650, 2700, 4700, 3750, 1650, 120, 10, 10, 10];
+const BASE = Object.fromEntries(D.budget.map(l => [l.id, l]));
+const DJ = new Set(['f-jeep16', 'f-djhotel', 'e-djcar', 'e-djgt', 'a-kurseong']);
+const KEYS = Object.keys(D.kinds);
+const TABS = [['plan', 'Plan'], ['budget', 'Budget'], ['lists', 'Lists']];
+const ICON = {
+  plan: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M2 20l6-13 4 7 3-4 7 10z"/></svg>',
+  budget: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="6" width="18" height="14" rx="2"/><path d="M3 10h18M16 15h2"/></svg>',
+  lists: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 6h10M10 12h10M10 18h10M3.5 6l1.5 1.5L7.5 5M3.5 12l1.5 1.5 2.5-2.5M3.5 18l1.5 1.5 2.5-2.5"/></svg>'
+};
+const inr = v => '₹' + Math.round(v).toLocaleString('en-IN');
+const bdt = v => '৳' + Math.round(v).toLocaleString('en-IN');
+const rng = (a, b, f = inr) => Math.round(a) === Math.round(b) ? f(a) : f(a) + ' – ' + f(b);
+const itemId = (d, i) => 'd' + d + '-' + i;
+const uid = () => Math.random().toString(36).slice(2, 8);
+const PHONE = matchMedia('(max-width:860px)').matches;
+
+/* ---------- view state (per viewer, survives the reload after each save) ---------- */
+let VIEW = {tab: 'plan', y: 0, open: {}, days: {}};
+try { const v = JSON.parse(sessionStorage.getItem(LS + '-view') || 'null'); if (v) VIEW = Object.assign(VIEW, v); } catch (e) {}
+let tab = VIEW.tab;
+if (TABS.some(t => t[0] === location.hash.slice(1))) tab = location.hash.slice(1);
+const rememberView = () => { VIEW.tab = tab; VIEW.y = scrollY; try { sessionStorage.setItem(LS + '-view', JSON.stringify(VIEW)); } catch (e) {} };
+
+/* ---------- rows and sections ---------- */
+function order(sec) {
+  if (!S.order[sec]) S.order[sec] = [];
+  if (!sec.startsWith('pl-')) for (const l of D.budget) if (l.kind === sec && !S.order[sec].includes(l.id)) S.order[sec].push(l.id);
+  return S.order[sec];
+}
+if (Array.isArray(S.extra)) {
+  for (const e of S.extra) { const id = 'c' + uid(), sec = e.part === 'kolkata' ? 'kolkata' : 'est'; S.rows[id] = {label: e.label, plan: +e.amount || 0, basis: e.basis || 'group'}; S.actual[id] = +e.amount || 0; order(sec).push(id); }
+  delete S.extra;
+}
+const placeOf = sec => S.places.find(p => 'pl-' + p.id === sec);
+const sections = () => [...KEYS.map(k => ({key: k, title: D.kinds[k]})), ...S.places.map((p, i) => ({key: 'pl-' + p.id, title: (String.fromCharCode(70 + i)) + '. ' + (p.name || 'New place'), place: p}))];
+const people = sec => sec === 'kolkata' ? S.kolPeople : sec.startsWith('pl-') ? (placeOf(sec)?.people || S.group) : S.group;
+function row(id) {
+  const b = BASE[id];
+  if (b) return {id, base: true, label: b.label, note: b.note, date: b.date, low: b.low, high: b.high, basis: b.basis, dj: DJ.has(id)};
+  const c = S.rows[id]; if (!c) return null;
+  const v = +c.plan || 0; return {id, base: false, label: c.label, low: v, high: v, basis: c.basis, dj: false};
+}
+const secCut = sec => sec === 'kolkata' && S.cut.kolkata;
+const isCut = (sec, r) => secCut(sec) || (r.dj && S.cut.darjeeling);
+const per = (sec, r, v) => r.basis === 'group' ? v / people(sec) : v;
+const act = id => (S.actual[id] === undefined || S.actual[id] === '' || S.actual[id] === null) ? null : +S.actual[id];
+function secTotal(sec) {
+  const t = {lo: 0, hi: 0, proj: 0, paid: 0, cut: 0};
+  for (const id of order(sec)) {
+    const r = row(id); if (!r) continue;
+    if (isCut(sec, r)) { t.cut++; continue; }
+    const a = act(id);
+    t.lo += per(sec, r, r.low); t.hi += per(sec, r, r.high);
+    t.proj += per(sec, r, a ?? (r.low + r.high) / 2);
+    if (a !== null) t.paid += per(sec, r, a);
+  }
+  return t;
+}
+function totals() {
+  const t = {secs: {}, pp: {lo: 0, hi: 0, proj: 0, paid: 0}, grp: {lo: 0, hi: 0, proj: 0, paid: 0}};
+  for (const s of sections()) {
+    const x = secTotal(s.key), n = people(s.key); t.secs[s.key] = x;
+    for (const f of ['lo', 'hi', 'proj', 'paid']) { t.pp[f] += x[f]; t.grp[f] += x[f] * n; }
+  }
+  return t;
+}
+
+/* ---------- styles per section ---------- */
+const CSS = `
+.top{background:var(--band);color:#fff;padding:22px 0 0}
+.top h1{font-size:clamp(26px,5vw,46px);font-weight:800}
+.sub{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin-top:6px;opacity:.92;font-size:15px}
+.pill{font-size:13px;padding:3px 10px;border-radius:99px;background:rgba(255,255,255,.14);white-space:nowrap}
+.pill.ok{background:rgba(95,211,154,.25)}.pill.warn{background:rgba(245,200,74,.3)}
+.flags{display:flex;height:5px;margin:14px 0 0}.flags i{flex:1}
+.fig{position:relative;height:150px;margin-top:8px}.fig svg{position:absolute;inset:0;width:100%;height:100%}
+.stops{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:2px;padding-bottom:10px}
+.stops button{background:none;border:0;color:#fff;padding:6px 0;min-height:44px;cursor:pointer;border-radius:6px;display:flex;flex-direction:column;align-items:center;gap:1px}
+.stops button:hover{background:rgba(255,255,255,.1)}.stops button.cut{opacity:.4}
+.stops b{font-size:13px}.stops span{font-size:11.5px;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.stops .today b{color:var(--sun)}
+.tabs{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.tabs .wrap{display:flex;gap:4px}
+.tabs button{border:0;background:none;padding:14px 14px 12px;min-height:48px;font-weight:700;font-size:16px;cursor:pointer;border-bottom:3px solid transparent;color:var(--mute)}
+.tabs button[aria-selected=true]{color:var(--ink);border-color:var(--lake)}
+.dock{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);box-shadow:0 -6px 18px rgba(0,0,0,.08)}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px max(4vw,16px);min-height:50px;background:var(--card);font-size:14px}
+.bar b{font-size:18px;font-stretch:85%}
+.barbtn{border:0;background:none;padding:0;text-align:left;cursor:pointer;display:flex;flex-direction:column;min-height:44px;justify-content:center}
+.barbtn small,.bar small{color:var(--mute);font-size:12px;line-height:1.2}
+.bar>div{display:flex;flex-direction:column}.bar .rt{text-align:right}
+.bnav{display:none;grid-template-columns:repeat(3,minmax(0,1fr))}
+.bnav button{background:none;border:0;min-height:58px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;font-weight:700;color:var(--mute);cursor:pointer}
+.bnav button[aria-current=page]{color:var(--lake)}.bnav svg{width:24px;height:24px}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:18px 0 4px}
+.kpis.two{grid-template-columns:minmax(0,1fr) minmax(0,2fr)}
+.kpi{background:var(--card);border-radius:12px;padding:12px 14px}
+.kpi .l{font-size:13px;color:var(--mute)}.kpi .v{font-size:clamp(20px,3vw,26px);font-weight:800;font-stretch:85%}.kpi .s{font-size:13px;color:var(--lake);font-weight:600}
+.meter{height:8px;border-radius:9px;background:var(--line);overflow:hidden;margin-top:8px}.meter i{display:block;height:100%;background:var(--sun)}
+.btn{border:0;background:var(--lake);color:#fff;font-weight:700;padding:10px 16px;border-radius:10px;min-height:44px;cursor:pointer}
+.btn.ghost{background:var(--card);color:var(--ink);border:1px dashed var(--lake)}
+input.num,select,input.txt{font-size:16px;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);min-height:44px}
+@media(min-width:861px){.dock{display:none}}
+@media(max-width:860px){body{padding-bottom:calc(64px + env(safe-area-inset-bottom))}.kpi.prog,#bk{display:none}.kpis.two{grid-template-columns:1fr}}
+@media(max-width:600px){.tabs{display:none}.bnav{display:grid}body{padding-bottom:calc(124px + env(safe-area-inset-bottom))}.top{padding-top:14px}.kpis{grid-template-columns:1fr}.stops span{display:none}.fig{height:86px;margin-top:4px}.flags{margin-top:10px}.stops{padding-bottom:4px}}
+`;
+const CSS_PLAN = `
+.next{background:var(--band);color:#fff;border-radius:12px;padding:14px 16px;display:grid;gap:8px}
+.next .l{font-size:13px;opacity:.9;color:#fff}.next .t{font-size:19px;font-weight:700;line-height:1.25}.next .t span{color:var(--sun)}
+.next .acts{display:flex;gap:8px;flex-wrap:wrap}.next .btn{background:var(--sun);color:#1a1400}.next .lnk2{background:rgba(255,255,255,.14);color:#fff;border:0;border-radius:10px;min-height:44px;padding:0 14px;font-weight:600;cursor:pointer}
+.day{border:1px solid var(--line);border-left:5px solid var(--lake);border-radius:12px;margin:12px 0;scroll-margin-top:64px}
+.day.k{border-left-color:var(--flag)}.day.today{box-shadow:0 0 0 2px var(--sun)}.day.cut{opacity:.5}
+.day summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;padding:12px 14px;min-height:60px}
+.day summary::-webkit-details-marker{display:none}
+.dn{font-weight:800;font-stretch:80%;font-size:22px;color:var(--lake);min-width:2.2em}.k .dn{color:var(--flag)}
+.dt{font-size:13px;color:var(--mute)}.day h3{font-size:19px}
+.cnt{font-size:13px;white-space:nowrap;background:var(--card);padding:3px 9px;border-radius:99px}.cnt.all{background:var(--sun);color:#1a1400}
+.its{list-style:none;margin:0;padding:0 14px 12px}
+.its li{border-top:1px solid var(--line);display:flex;align-items:center}.its li label{flex:1}
+.its label{display:grid;grid-template-columns:30px 86px 1fr;gap:6px;align-items:start;padding:11px 0;cursor:pointer;min-height:48px}
+.its.names label{grid-template-columns:30px 1fr}
+.its input{width:22px;height:22px;margin:1px 0 0;accent-color:var(--lake)}
+.k .its input{accent-color:var(--flag)}
+.its .tm{font-size:14px;font-weight:600;color:var(--lake);white-space:nowrap}.k .its .tm{color:var(--flag)}
+.its .on span{text-decoration:line-through;color:var(--mute)}
+.its .key{font-weight:700}
+.shop{padding:0 14px 6px;font-weight:700;color:var(--flag);font-size:14px;margin-top:4px}
+.stay{font-size:13px;color:var(--mute);padding:0 14px 12px}
+.addact{display:flex;gap:8px;padding:0 14px 14px}.addact input{flex:1}
+.empty{color:var(--mute);font-size:14px;padding:8px 0}
+@media(max-width:600px){.its label{grid-template-columns:30px 1fr}.its .tm{grid-column:2;font-size:13px}.its .tm:empty{display:none}.its .tx{grid-column:2}.day summary{padding:10px 12px}.dn{font-size:19px;min-width:1.8em}.day h3{font-size:17px}}
+`;
+const CSS_BUD = `
+.tools{display:grid;gap:8px;margin:14px 0 4px}
+.cuts{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center;background:var(--card);border-radius:12px;padding:6px 14px}
+.cuts>span{font-size:14px;font-weight:700}
+.sw{display:flex;gap:10px;align-items:center;min-height:44px;cursor:pointer;font-weight:600}
+.sw input{appearance:none;-webkit-appearance:none;width:44px;height:26px;border-radius:99px;background:var(--line);position:relative;margin:0;cursor:pointer;transition:background .15s;flex:none}
+.sw input::before{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .15s}
+.sw input:checked{background:var(--lake)}.sw input:checked::before{transform:translateX(18px)}
+.setd{background:var(--card);border-radius:12px}
+.setd summary{cursor:pointer;padding:10px 14px;min-height:44px;display:flex;align-items:center;font-size:14px;font-weight:600;color:var(--mute)}
+.set{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:end;padding:0 14px 14px}
+.set label{display:grid;gap:4px;font-size:13px;color:var(--mute)}
+.set input.num{width:96px;text-align:right}
+.hint{font-size:14px;color:var(--flag);margin:4px 0}
+.help{font-size:13px;color:var(--mute);margin:0}
+.bsec{border-bottom:1px solid var(--line)}
+.bsec>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:12px;padding:16px 2px;min-height:60px}
+.bsec>summary::-webkit-details-marker{display:none}
+.bsec>summary::after{content:"";width:9px;height:9px;border-right:2px solid var(--mute);border-bottom:2px solid var(--mute);transform:rotate(45deg);margin:0 6px 4px 0;flex:none;transition:transform .15s}
+.bsec[open]>summary::after{transform:rotate(-135deg);margin-bottom:-4px}
+.bsec .st{flex:1;font-size:19px;font-weight:800;font-stretch:80%;color:var(--lake);line-height:1.15}.bsec.k .st,.bsec.pl .st{color:var(--flag)}
+.bsec .ss{text-align:right;font-weight:800;font-size:17px}.bsec .ss small{display:block;font-size:12px;font-weight:500;color:var(--mute)}
+.seccut{opacity:.55}
+.sbody{padding-bottom:16px}
+.shead{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:0 0 8px}
+.shead label{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--mute)}
+input.pname{font-size:18px;font-weight:800;color:var(--flag);flex:1 1 200px}
+input.sm{width:76px;text-align:right}
+table{width:100%;border-collapse:collapse}
+th{font-size:13px;color:var(--mute);font-weight:600;text-align:left;padding:6px 8px;border-bottom:1.5px solid var(--ink);white-space:nowrap}
+td{padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+td.r,th.r{text-align:right}
+.it b{display:block;line-height:1.25}.it small{color:var(--mute);font-size:13px;display:block;cursor:pointer}
+input.nm{width:100%;font-weight:700}
+tr.cu td{background:light-dark(#fffbea,#1b1a10)}
+tr.cut td{opacity:.45}tr.cut b{text-decoration:line-through}
+.diff{font-size:13px;font-weight:600}.diff.up{color:var(--flag)}.diff.dn{color:var(--good)}
+.basis{font-size:12px;color:var(--mute);display:block;text-align:right}
+td select{font-size:14px;margin-top:4px;min-height:40px;padding:4px 6px}
+td.ops{white-space:nowrap;width:1%}
+.ic{border:1px solid var(--line);background:var(--bg);border-radius:10px;min-width:44px;min-height:44px;cursor:pointer;font-size:22px;line-height:1;color:var(--lake)}
+.ic.del{color:var(--flag);margin-left:4px}
+td input.num{width:112px;text-align:right;font-variant-numeric:tabular-nums}
+.tw{overflow-x:auto}
+tr.ins td{padding:6px 8px}
+.addrow{border:1px dashed var(--line);background:none;color:var(--lake);border-radius:10px;min-height:44px;padding:8px 14px;cursor:pointer;font-weight:600}
+tr.tot td{font-weight:800;background:var(--card)}
+.lnk{border:0;background:none;color:var(--flag);font-weight:600;cursor:pointer;min-height:44px;min-width:44px;padding:0 6px}
+.addpl{margin:20px 0 8px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.grand{background:var(--band);color:#fff;border-radius:14px;padding:18px 18px;margin:24px 0 12px;scroll-margin-top:70px}
+.grand h2{font-size:22px}.grand .big{font-size:clamp(30px,8vw,44px);font-weight:800;font-stretch:85%;line-height:1.1;margin-top:6px}
+.grand .s{opacity:.9}.grand .row2{display:flex;flex-wrap:wrap;gap:4px 24px;margin-top:8px;font-size:15px}
+.grand table{margin-top:14px;font-size:14px}.grand th{color:#fff;opacity:.85;border-color:#fff}.grand td{border-color:rgba(255,255,255,.2);padding:8px 6px}
+.grand tr.cut td{opacity:.5}.grand .basis{color:#fff;opacity:.75}
+.grand tr.tot td{background:rgba(255,255,255,.1)}
+.foot{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:16px 0 40px}
+@media(max-width:860px){
+.stack thead{display:none}
+.stack tbody tr{display:grid;grid-template-columns:minmax(0,1fr) 132px;column-gap:12px;row-gap:3px;padding:12px 0;border-bottom:1px solid var(--line);align-items:start}
+.stack td{display:block;border:0;padding:0;text-align:start;background:none}
+.stack td::before{content:attr(data-l) " ";color:var(--mute);font-size:13px}
+.stack td.it{grid-column:1/-1;margin-bottom:4px}.stack td.it::before,.stack td.ops::before,.stack tr.ins td::before{display:none}
+.stack .it small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.stack .it small.full{display:block}
+.stack td[data-l=Planned]{grid-column:1;grid-row:2;white-space:normal}.stack td[data-l="Per person"]{white-space:normal}.stack td[data-l="Per person"]{grid-column:1;grid-row:3}
+.stack td[data-l=Actual]{grid-column:2;grid-row:2/4}.stack td[data-l=Actual]::before{display:block;content:"Actual paid (₹)"}
+.stack td[data-l="vs plan"]{grid-column:1;grid-row:4;align-self:center}.stack td:has(.diff:empty){display:none}
+.stack td.ops{grid-column:2;grid-row:4;display:flex;justify-content:flex-end;gap:8px;width:auto}
+.stack td[data-l=Projected]{grid-column:2;grid-row:2;text-align:right}
+.stack td:empty{display:none}
+.stack tr.ins{display:block;padding:10px 0 4px;border:0}
+.stack .basis{display:inline;margin-left:4px;text-align:left}
+.stack td[data-l=Actual] .basis{display:block}
+.stack td input.num{width:100%}
+.stack td[data-l=Planned] input.num{width:min(100%,150px)}
+.stack tr.cu{background:light-dark(#fffbea,#1b1a10);padding:12px 10px;border-radius:10px;margin:6px 0;border:0}
+.stack tr.tot{background:var(--card);padding:12px 10px;border-radius:10px;margin-top:8px;border:0}
+.stack .ic.del{margin-left:0}
+}
+`;
+const CSS_LIST = `
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 28px}
+h2.sec{font-size:20px;margin:26px 0 6px;color:var(--lake)}
+.lst{list-style:none;margin:0 0 10px;padding:0}.lst label{display:flex;gap:12px;padding:11px 0;border-bottom:1px solid var(--line);cursor:pointer;min-height:48px;align-items:flex-start}
+.lst input{width:22px;height:22px;margin:1px 0 0;accent-color:var(--lake);flex:none}
+.lst .on span{text-decoration:line-through;color:var(--mute)}
+.notes{list-style:none;padding:0;margin:0}.notes li{padding:9px 0 9px 18px;border-bottom:1px solid var(--line);position:relative}
+.notes li::before{content:"";position:absolute;left:2px;top:17px;width:7px;height:7px;background:var(--sun);border-radius:2px}
+@media(max-width:700px){.cols{grid-template-columns:1fr}}
+`;
+document.head.insertAdjacentHTML('beforeend', '<style>' + CSS + CSS_PLAN + CSS_BUD + CSS_LIST + '</style>');
+
+/* ---------- dates ---------- */
+function todayIdx() { const t = new Date(); return Math.round((new Date(t.getFullYear(), t.getMonth(), t.getDate()) - START) / 864e5); }
+const TI = todayIdx();
+function countdown() {
+  if (TI < 0) return TI === -1 ? 'Trip starts tomorrow' : 'Trip starts in ' + (-TI) + ' days';
+  if (TI > 11) return 'Trip complete';
+  return 'Today: Day ' + TI + ', ' + PLACES[TI];
+}
+const dayCut = n => (n === 2 && S.cut.darjeeling) || (n >= 9 && S.cut.kolkata);
+
+/* ---------- render ---------- */
+const app = $('#app');
+function header() {
+  const stops = D.days.map((d, i) => `<button data-go="${i}" class="${i === TI ? 'today' : ''}${dayCut(i) ? ' cut' : ''}" aria-label="Day ${i}, ${esc(d.title)}"><b>${i}</b><span>${PLACES[i]}</span></button>`).join('');
+  return `<header class="top"><div class="wrap">
+    <h1>Sikkim, Darjeeling &amp; Kolkata</h1>
+    <div class="sub"><span>15–26 Dec 2026 · <span data-k="grp">${S.group}</span> people</span><span class="pill" id="cd">${countdown()}</span><span class="pill" id="save">Not saved yet</span></div>
+    <div class="flags" aria-hidden="true"><i style="background:#2f6fd6"></i><i style="background:#fff"></i><i style="background:#d7263d"></i><i style="background:#2a9d4b"></i><i style="background:#f2b705"></i></div>
+    <div class="fig" id="ridge" role="img" aria-label="Route altitude profile from the plains up to Zero Point and down to Kolkata"></div>
+    <nav class="stops" id="stops" aria-label="Jump to day">${stops}</nav></div></header>
+    <div class="tabs"><div class="wrap" role="tablist">${TABS.map(([k, l]) => `<button role="tab" data-tab="${k}" aria-selected="${tab === k}">${l}</button>`).join('')}</div></div>
+    <main class="wrap" id="main"></main>
+    <div class="dock"><div class="bar" id="bar"></div><nav class="bnav" aria-label="Sections">${TABS.map(([k, l]) => `<button data-tab="${k}" aria-current="${tab === k ? 'page' : 'false'}">${ICON[k]}<span>${l}</span></button>`).join('')}</nav></div>`;
+}
+
+const dayDone = d => d.items.filter((_, i) => S.done[itemId(d.n, i)]).length;
+const plDone = p => p.acts.filter(a => S.done['p' + p.id + '-' + a.id]).length;
+function planCounts() {
+  let total = 0, done = 0;
+  for (const d of D.days) if (!dayCut(d.n)) { total += d.items.length; done += dayDone(d); }
+  for (const p of S.places) { total += p.acts.length; done += plDone(p); }
+  return [done, total];
+}
+function nextUp() {
+  const from = Math.max(TI, 0);
+  for (const d of D.days) {
+    if (d.n < from || dayCut(d.n)) continue;
+    const i = d.items.findIndex((_, k) => !S.done[itemId(d.n, k)]);
+    if (i >= 0) return {id: itemId(d.n, i), day: d, tm: d.items[i][0], tx: d.items[i][1]};
+  }
+  for (const p of S.places) { const a = p.acts.find(a => !S.done['p' + p.id + '-' + a.id]); if (a) return {id: 'p' + p.id + '-' + a.id, place: p, tm: '', tx: a.text}; }
+  return null;
+}
+function nextCard() {
+  const nx = nextUp();
+  if (!nx) return `<div class="kpi next"><div class="l">Next up</div><div class="t">Everything is ticked off.</div></div>`;
+  const where = nx.day ? `Day ${nx.day.n} · ${esc(nx.day.wd)}, ${esc(nx.day.date)} · ${esc(nx.day.title)}` : 'After Kolkata · ' + esc(nx.place.name || 'New place');
+  const tm = nx.tm && nx.tm !== 'Shopping' ? `<span>${esc(nx.tm)}</span> · ` : nx.tm === 'Shopping' ? '<span>Shopping</span> · ' : '';
+  const tx = nx.tx.replace('RANGPO CHECKPOST:', 'Rangpo checkpost:').replace('RANGPO:', 'Rangpo:');
+  return `<div class="kpi next" id="next"><div class="l">Next up · ${where}</div><div class="t">${tm}${esc(tx)}</div>
+    <div class="acts"><button class="btn" data-doneitem="${nx.id}">Done ✓</button>${nx.day ? `<button class="lnk2" data-go="${nx.day.n}">Open Day ${nx.day.n}</button>` : ''}</div></div>`;
+}
+
+function plan() {
+  const [done, total] = planCounts();
+  const days = D.days.map(d => {
+    const names = d.n === 9, cut = dayCut(d.n);
+    const rowh = ([tm, tx], i) => {
+      const id = itemId(d.n, i), on = !!S.done[id], key = /RANGPO/.test(tx);
+      const txt = esc(tx.replace('RANGPO CHECKPOST:', 'Rangpo checkpost:').replace('RANGPO:', 'Rangpo:'));
+      return `<li><label class="${on ? 'on' : ''}"><input type="checkbox" data-item="${id}" ${on ? 'checked' : ''}>${names ? '' : `<span class="tm">${esc(tm)}</span>`}<span class="tx${key ? ' key' : ''}">${txt}</span></label></li>`;
+    };
+    const idx = d.items.map((it, i) => [it, i]);
+    const main = idx.filter(([it]) => it[0] !== 'Shopping'), shop = idx.filter(([it]) => it[0] === 'Shopping');
+    const c = dayDone(d), dflt = !cut && (TI < 0 ? d.n <= 1 : Math.abs(d.n - TI) <= 1);
+    const open = VIEW.days[d.n] ?? dflt;
+    return `<details class="day${d.kolkata ? ' k' : ''}${d.n === TI ? ' today' : ''}${cut ? ' cut' : ''}" id="day-${d.n}" data-day="${d.n}" ${open ? 'open' : ''}>
+      <summary><span class="dn">D${d.n}</span><span><span class="dt">${esc(d.wd)}, ${esc(d.date)}</span><h3>${esc(d.title)}</h3></span><span class="cnt${c === d.items.length ? ' all' : ''}" id="cnt-${d.n}">${cut ? 'Left out' : c + '/' + d.items.length}</span></summary>
+      <ul class="its${names ? ' names' : ''}">${main.map(([it, i]) => rowh(it, i)).join('')}</ul>
+      ${shop.length ? `<div class="shop">Shopping</div><ul class="its names">${shop.map(([it, i]) => rowh(it, i)).join('')}</ul>` : ''}
+      <div class="stay">Night: ${esc(d.stay)}</div></details>`;
+  }).join('');
+  const places = S.places.map(p => {
+    const c = plDone(p);
+    const acts = p.acts.map(a => { const id = 'p' + p.id + '-' + a.id, on = !!S.done[id]; return `<li><label class="${on ? 'on' : ''}"><input type="checkbox" data-item="${id}" ${on ? 'checked' : ''}><span class="tx">${esc(a.text)}</span></label><button class="lnk" data-rmact="${p.id}|${a.id}" aria-label="Remove ${esc(a.text)}">×</button></li>`; }).join('');
+    return `<details class="day k" id="place-${p.id}" data-day="p${p.id}" ${VIEW.days['p' + p.id] ?? true ? 'open' : ''}><summary><span class="dn">+</span><span><span class="dt">After Kolkata</span><h3>${esc(p.name || 'New place')}</h3></span><span class="cnt${p.acts.length && c === p.acts.length ? ' all' : ''}" id="cnt-pl-${p.id}">${c}/${p.acts.length}</span></summary>
+      <ul class="its names">${acts || '<li class="empty" style="border:0">No activities yet. Add what you plan to do here.</li>'}</ul>
+      <form class="addact" data-pl="${p.id}"><input class="txt" placeholder="Add an activity" enterkeyhint="done" aria-label="New activity for ${esc(p.name || 'this place')}" required><button class="btn">Add</button></form></details>`;
+  }).join('');
+  return `<div class="kpis two"><div class="kpi prog"><div class="l">Activities done</div><div class="v n" id="pdone">${done} of ${total}</div><div class="meter"><i id="pbar" style="width:${total ? (done / total * 100).toFixed(1) : 0}%"></i></div></div>${nextCard()}</div>
+    ${days}${places}
+    <div class="addpl"><button class="btn ghost" data-addpl>+ Add a place after Kolkata</button></div>`;
+}
+
+function diffTxt(sec, r) {
+  const a = act(r.id); if (a === null) return '';
+  if (!r.high) return r.base ? 'actual' : '';
+  const d = a - (r.low + r.high) / 2;
+  if (Math.abs(d) < 1) return 'on plan';
+  return (d > 0 ? '+' : '−') + inr(Math.abs(d)) + (d > 0 ? ' over' : ' under');
+}
+const bTxt = b => b === 'group' ? 'whole group' : 'per person';
+const numAttrs = 'type="number" inputmode="numeric" min="0" step="1" enterkeyhint="done"';
+function rowHTML(sec, id, i) {
+  const r = row(id); if (!r) return '';
+  const cut = isCut(sec, r), a = act(id);
+  const add = `<button class="ic" data-ins="${sec}" data-at="${i + 1}" aria-label="Add an expense below ${esc(r.label || 'this row')}" title="Add an expense below">+</button>`;
+  const actual = `<input class="num" ${numAttrs} data-act="${id}" value="${a ?? ''}" placeholder="${r.high ? Math.round((r.low + r.high) / 2) : '₹'}" aria-label="Actual cost for ${esc(r.label || 'this expense')}, ${bTxt(r.basis)}"><span class="basis">${bTxt(r.basis)}</span>`;
+  const diff = `<span class="diff n" id="df-${id}">${diffTxt(sec, r)}</span>`;
+  if (r.base) {
+    return `<tr class="${cut ? 'cut' : ''}"><td class="it" data-l="Item"><b>${esc(r.label)}</b><small>${esc(r.date)} · ${esc(r.note)}${cut ? ' · left out' : ''}</small></td>
+      <td class="r n" data-l="Planned">${r.high ? rng(r.low, r.high) : '—'}<span class="basis">${bTxt(r.basis)}</span></td>
+      <td class="r n" data-l="Per person">${r.high ? rng(per(sec, r, r.low), per(sec, r, r.high)) : 'add actual'}</td>
+      <td class="r" data-l="Actual">${actual}</td><td class="r" data-l="vs plan">${diff}</td><td class="r ops">${add}</td></tr>`;
+  }
+  const c = S.rows[id];
+  return `<tr class="cu${cut ? ' cut' : ''}"><td class="it" data-l="Item"><input class="txt nm" data-rname="${id}" value="${esc(c.label)}" placeholder="Name this expense" enterkeyhint="done" aria-label="Expense name"><small>Your expense</small></td>
+    <td class="r" data-l="Planned"><input class="num" ${numAttrs} data-rplan="${id}" value="${c.plan === '' || c.plan == null ? '' : c.plan}" placeholder="₹" aria-label="Planned amount for ${esc(c.label || 'this expense')}">
+      <select data-rbasis="${id}" aria-label="Amount covers"><option value="group"${c.basis === 'group' ? ' selected' : ''}>whole group</option><option value="pp"${c.basis === 'pp' ? ' selected' : ''}>per person</option></select></td>
+    <td class="r n" data-l="Per person" id="pp-${id}">${inr(per(sec, r, r.low))}</td>
+    <td class="r" data-l="Actual">${actual}</td><td class="r" data-l="vs plan">${diff}</td>
+    <td class="r ops">${add}<button class="ic del" data-rm="${sec}|${id}" aria-label="Remove ${esc(c.label || 'this expense')}" title="Remove">×</button></td></tr>`;
+}
+function secHTML(s) {
+  const k = s.key, x = secTotal(k), isK = k === 'kolkata', p = s.place, cut = secCut(k);
+  let head = '';
+  if (p) head = `<div class="shead"><input class="txt pname" data-pname="${p.id}" value="${esc(p.name)}" placeholder="Name of the place" enterkeyhint="done" aria-label="Place name">
+      <label>People going <input class="num sm" type="number" inputmode="numeric" min="1" step="1" enterkeyhint="done" data-ppl="${p.id}" value="${p.people}"></label>
+      <button class="lnk" data-rmpl="${p.id}">Remove place</button></div>`;
+  else if (isK) head = `<div class="shead"><label>People going <input class="num sm" type="number" inputmode="numeric" min="1" step="1" enterkeyhint="done" data-kp value="${S.kolPeople}"></label></div>`;
+  const open = VIEW.open[k] ?? !PHONE;
+  const rows = order(k).map((id, i) => rowHTML(k, id, i)).join('');
+  return `<details class="bsec${isK ? ' k' : ''}${p ? ' pl' : ''}${cut ? ' seccut' : ''}" id="sec-${k}" data-sec="${k}" ${open ? 'open' : ''}>
+    <summary><span class="st">${esc(s.title)}</span><span class="ss n"><span id="sum-${k}">${cut ? 'left out' : inr(x.proj)}</span><small>per person</small></span></summary>
+    <div class="sbody">${head}${cut ? '<p class="hint">Left out of the totals. Switch Kolkata back on above to include it.</p>' : ''}
+    <div class="tw"><table class="stack"><thead><tr><th>Item</th><th class="r">Planned</th><th class="r">Per person</th><th class="r">Actual (₹)</th><th class="r">vs plan</th><th></th></tr></thead>
+    <tbody><tr class="ins"><td colspan="6"><button class="addrow" data-ins="${k}" data-at="0">+ Add expense at the top</button></td></tr>${rows}
+    <tr class="tot"><td class="it">Subtotal per person${x.cut ? ` <span class="mute" style="font-weight:600">(${x.cut} left out)</span>` : ''}</td><td></td><td class="r n" data-l="Planned">${rng(x.lo, x.hi)}</td><td class="r n" data-l="Projected" id="st-${k}">${inr(x.proj)}</td><td></td><td></td></tr></tbody></table></div>
+    <div style="margin-top:8px"><button class="addrow" data-ins="${k}" data-at="end">+ Add expense at the end</button></div></div></details>`;
+}
+function kpis(t) {
+  const r = S.rate;
+  return `<div class="kpi"><div class="l">Grand total, per person</div><div class="v n">${inr(t.pp.proj)}</div><div class="s n">≈ ${bdt(t.pp.proj * r)} · plan ${rng(t.pp.lo, t.pp.hi)}</div></div>
+    <div class="kpi"><div class="l">Grand total, whole group</div><div class="v n">${inr(t.grp.proj)}</div><div class="s n">≈ ${bdt(t.grp.proj * r)}</div></div>
+    <div class="kpi"><div class="l">Paid so far, per person</div><div class="v n">${inr(t.pp.paid)}</div><div class="s n">≈ ${bdt(t.pp.paid * r)}</div></div>`;
+}
+function grand(t) {
+  const r = S.rate;
+  const rows = sections().map(s => {
+    const x = t.secs[s.key], n = people(s.key), c = secCut(s.key);
+    return `<tr class="${c ? 'cut' : ''}"><td>${esc(s.title)}${c ? ' · left out' : ''}</td><td class="r n">${inr(x.proj)}</td><td class="r n">${inr(x.proj * n)}<span class="basis">${n} people</span></td></tr>`;
+  }).join('');
+  return `<h2>Grand total</h2>
+    <div class="big n">${inr(t.pp.proj)} <span style="font-size:.5em;font-weight:700">per person</span></div>
+    <div class="row2 s"><span class="n">≈ ${bdt(t.pp.proj * r)} per person</span><span class="n">Whole group ${inr(t.grp.proj)} ≈ ${bdt(t.grp.proj * r)}</span><span class="n">Paid so far ${inr(t.pp.paid)} each</span></div>
+    <table><thead><tr><th>Part</th><th class="r">Per person</th><th class="r">Group</th></tr></thead>
+    <tbody>${rows}<tr class="tot"><td><b>Grand total</b><span class="basis" style="text-align:left">plan ${rng(t.pp.lo, t.pp.hi)} each</span></td><td class="r n"><b>${inr(t.pp.proj)}</b></td><td class="r n"><b>${inr(t.grp.proj)}</b></td></tr></tbody></table>
+    <p class="s" style="font-size:13px;margin:10px 0 0">Per person is for someone who does every part that is switched on. Uses your actual where entered, otherwise the middle of the estimate.</p>`;
+}
+function budget() {
+  const t = totals();
+  return `<div class="kpis" id="bk">${kpis(t)}</div>
+    <div class="tools">
+      <div class="cuts" role="group" aria-label="Include in the trip"><span>Include:</span>
+        <label class="sw"><input type="checkbox" role="switch" data-cut="darjeeling" ${S.cut.darjeeling ? '' : 'checked'}>Darjeeling &amp; Kurseong</label>
+        <label class="sw"><input type="checkbox" role="switch" data-cut="kolkata" ${S.cut.kolkata ? '' : 'checked'}>Kolkata</label></div>
+      ${S.cut.darjeeling ? '<p class="hint">Darjeeling rows (hotel, cars, Kurseong, both jeeps) are left out. If you go straight to Gangtok, add a Border → Gangtok jeep with + and adjust the meals.</p>' : ''}
+      <details class="setd" data-sec="settings" ${VIEW.open.settings ? 'open' : ''}><summary>Settings · ${S.group} people · ৳${S.rate} per ₹1</summary>
+        <div class="set"><label>People in group<input class="num" type="number" inputmode="numeric" min="1" step="1" enterkeyhint="done" id="g" value="${S.group}"></label>
+        <label>৳ per ₹1<input class="num" type="number" inputmode="decimal" min="0.5" step="0.01" enterkeyhint="done" id="rt" value="${S.rate}"></label>
+        <p class="help" style="flex:1 1 240px">Group items take the whole group's total; the page splits it. Totals use your actual where entered, otherwise the middle of the estimate.</p></div></details>
+      <p class="help">Tap a section to open it. Type what you actually paid; use + on any row to add a named expense below it.</p>
+    </div>
+    ${sections().map(secHTML).join('')}
+    <div class="addpl"><button class="btn ghost" data-addpl>+ Add a place after Kolkata</button></div>
+    <section class="grand" id="grand">${grand(t)}</section>
+    <div class="foot"><button class="btn" id="copy">Copy totals for the group chat</button><span class="mute" id="copied" style="font-size:14px"></span></div>`;
+}
+
+function lists() {
+  const lst = (pre, arr) => '<ul class="lst">' + arr.map((x, i) => {
+    const id = pre + i, on = S.lists[id] ?? false;
+    return `<li><label class="${on ? 'on' : ''}"><input type="checkbox" data-list="${id}" ${on ? 'checked' : ''}><span>${esc(x)}</span></label></li>`;
+  }).join('') + '</ul>';
+  return `<div class="cols">
+    <div><h2 class="sec">Documents</h2>${lst('doc-', D.docs)}<h2 class="sec">Bookings</h2>${lst('bk-', D.bookings.map(b => b[0]))}</div>
+    <div><h2 class="sec">Packing for the cold</h2>${lst('pk-', D.packing)}<h2 class="sec">Important notes</h2><ul class="notes">${D.notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul>
+    <h2 class="sec">Not in the budget</h2><ul class="notes">${D.not_included.map(n => `<li>${esc(n)}</li>`).join('')}</ul></div></div><div style="height:24px"></div>`;
+}
+const cntList = pre => { const n = pre === 'doc-' ? D.docs.length : pre === 'bk-' ? D.bookings.length : D.packing.length; let k = 0; for (let i = 0; i < n; i++) if (S.lists[pre + i]) k++; return [k, n]; };
+
+function bar() {
+  if (tab === 'budget') {
+    const t = totals();
+    return `<button class="barbtn" data-jump="grand"><small>Grand total per person</small><b class="n">${inr(t.pp.proj)}</b></button><div class="rt"><small>≈ ${bdt(t.pp.proj * S.rate)} each</small><span class="n">Group ${inr(t.grp.proj)}</span></div>`;
+  }
+  if (tab === 'lists') {
+    const [d, dn] = cntList('doc-'), [b, bn] = cntList('bk-'), [p, pn] = cntList('pk-');
+    return `<div><small>Documents</small><b class="n">${d}/${dn}</b></div><div><small>Booked</small><b class="n">${b}/${bn}</b></div><div class="rt"><small>Packed</small><b class="n">${p}/${pn}</b></div>`;
+  }
+  const [done, total] = planCounts();
+  return `<div><small>Activities done</small><b class="n">${done} / ${total}</b></div><div class="rt"><small>${countdown()}</small><span class="n">${total ? Math.round(done / total * 100) : 0}% complete</span></div>`;
+}
+function renderMain() {
+  $('#main').innerHTML = tab === 'plan' ? plan() : tab === 'budget' ? budget() : lists();
+  $('#bar').innerHTML = bar();
+  document.querySelectorAll('.tabs [data-tab]').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === tab));
+  document.querySelectorAll('.bnav [data-tab]').forEach(b => b.setAttribute('aria-current', b.dataset.tab === tab ? 'page' : 'false'));
+  document.querySelectorAll('#stops [data-go]').forEach(b => b.classList.toggle('cut', dayCut(+b.dataset.go)));
+}
+app.innerHTML = header();
+renderMain();
+
+/* ---------- ridge picture ---------- */
+const fig = $('#ridge');
+const draw = () => {
+  const W = fig.clientWidth, H = fig.clientHeight; if (!W) return;
+  const n = 12, cw = W / n, top = 18, base = H - 6, mx = 4800;
+  const pts = ALT.map((a, i) => [cw * i + cw / 2, base - (a / mx) * (base - top)]);
+  let ln = `M0 ${pts[0][1]}`;
+  pts.forEach(([x, y], i) => { if (i) { const [px, py] = pts[i - 1]; ln += ` C${px + cw / 2} ${py} ${x - cw / 2} ${y} ${x} ${y}`; } else ln += ` L${x} ${y}`; });
+  ln += ` L${W} ${pts[n - 1][1]}`;
+  const p = ln + ` L${W} ${base} L0 ${base} Z`;
+  const cap = H > 100 ? 1 : .7;
+  const snow = pts.filter((_, i) => ALT[i] > 3500).map(([x, y]) => `<path d="M${x - 16 * cap} ${y + 12 * cap} L${x} ${y} L${x + 16 * cap} ${y + 12 * cap} L${x + 7 * cap} ${y + 9 * cap} L${x} ${y + 14 * cap} L${x - 7 * cap} ${y + 9 * cap} Z" fill="#fff" opacity=".95"/>`).join('');
+  const dots = pts.map(([x, y], i) => {
+    const d = D.days[i], all = dayDone(d) === d.items.length, now = i === TI, cut = dayCut(i);
+    return `<circle cx="${x}" cy="${y}" r="${now ? 7 : 5}" fill="${all ? '#f2b705' : '#0b3036'}" stroke="#fff" stroke-width="2" opacity="${cut ? .35 : 1}"/>${now ? `<circle cx="${x}" cy="${y}" r="12" fill="none" stroke="#f2b705" stroke-width="2"/>` : ''}`;
+  }).join('');
+  const lab = W > 520 ? `<text x="${pts[5][0]}" y="${pts[5][1] - 12}" text-anchor="middle" font-size="12" fill="#fff" font-weight="700">Zero Point</text>` : '';
+  fig.innerHTML = `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true"><defs><linearGradient id="rg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".34"/><stop offset="1" stop-color="#fff" stop-opacity=".04"/></linearGradient></defs>
+    <path d="${p}" fill="url(#rg)"/><path d="${ln}" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="2"/>${snow}${dots}${lab}</svg>`;
+};
+const ro = new ResizeObserver(draw); ro.observe(fig);
+
+/* ---------- saving ---------- */
+let art = null, dirty = false, timer = null;
+const status = (txt, cls = '') => { const s = $('#save'); if (s) { s.textContent = txt; s.className = 'pill ' + cls; } };
+const local = () => { try { localStorage.setItem(LS, JSON.stringify(S)); return true; } catch (e) { return false; } };
+function buildDoc() {
+  const j = o => JSON.stringify(o).replace(/</g, '\\u003c');
+  return '<!DOCTYPE html>\n<html lang="en">\n<head>\n' + HEADSRC + document.getElementById('css').outerHTML + '\n</head>\n<body>\n<div id="app"></div>\n<script type="application/json" id="data">' + j(D) + '</' + 'script>\n<script type="application/json" id="state">' + j(S) + '</' + 'script>\n<script id="appjs">' + $('#appjs').textContent + '</' + 'script>\n</body>\n</html>\n';
+}
+function changed() {
+  S.updated = Date.now(); dirty = true;
+  const ok = local();
+  status(art ? 'Saving…' : ok ? 'Saved on this device' : 'Not saved', art ? '' : 'warn');
+  clearTimeout(timer); timer = setTimeout(flush, 2500);
+}
+async function flush() {
+  if (!dirty || !art) return;
+  const a = document.activeElement;
+  if (a && a.matches('input.num, input.txt, select')) { clearTimeout(timer); timer = setTimeout(flush, 2500); return; }
+  dirty = false; rememberView();
+  try { await art.publish(buildDoc()); status('Saved for everyone', 'ok'); }
+  catch (e) {
+    const m = String(e && (e.code || e.message) || e);
+    if (/conflict/i.test(m)) return;
+    if (/not_granted|not_writer/i.test(m)) { art = null; status('View only · saved on this device', 'warn'); return; }
+    dirty = true; status('Save failed, will retry', 'warn'); clearTimeout(timer); timer = setTimeout(flush, 8000);
+  }
+}
+if (window.claude && typeof window.claude.use === 'function') {
+  window.claude.use('artifact').then(a => {
+    if (!a) { status('Saved on this device only', 'warn'); return; }
+    art = a; status(S.updated ? 'Saved for everyone' : 'Ready', 'ok');
+    if (dirty) { clearTimeout(timer); timer = setTimeout(flush, 1500); }
+  }).catch(() => status('Saved on this device only', 'warn'));
+} else status('Saved on this device only', 'warn');
+
+/* ---------- live updates ---------- */
+function refresh() {
+  if (tab === 'plan') {
+    const [done, total] = planCounts();
+    $('#pdone').textContent = done + ' of ' + total; $('#pbar').style.width = (total ? done / total * 100 : 0).toFixed(1) + '%';
+    D.days.forEach(d => { if (dayCut(d.n)) return; const c = $('#cnt-' + d.n), k = dayDone(d); c.textContent = k + '/' + d.items.length; c.classList.toggle('all', k === d.items.length); });
+    S.places.forEach(p => { const c = $('#cnt-pl-' + p.id); if (c) { const k = plDone(p); c.textContent = k + '/' + p.acts.length; c.classList.toggle('all', p.acts.length > 0 && k === p.acts.length); } });
+    const nx = $('#next'); if (nx) nx.outerHTML = nextCard();
+  }
+  if (tab === 'budget') {
+    const t = totals(); $('#bk').innerHTML = kpis(t); $('#grand').innerHTML = grand(t);
+    for (const s of sections()) {
+      const x = t.secs[s.key];
+      const st = $('#st-' + s.key); if (st) st.textContent = inr(x.proj);
+      const sm = $('#sum-' + s.key); if (sm) sm.textContent = secCut(s.key) ? 'left out' : inr(x.proj);
+      for (const id of order(s.key)) {
+        const r = row(id), el = $('#df-' + id); if (!r || !el) continue;
+        const tx = diffTxt(s.key, r); el.textContent = tx; el.className = 'diff n' + (tx.startsWith('+') ? ' up' : tx.startsWith('−') ? ' dn' : '');
+        const pp = $('#pp-' + id); if (pp) pp.textContent = inr(per(s.key, r, r.low));
+      }
+    }
+  }
+  $('#bar').innerHTML = bar();
+  draw();
+}
+function rerender(focusSel) {
+  const y = scrollY; renderMain(); scrollTo(0, y);
+  if (focusSel) { const f = $(focusSel); if (f) { f.focus(); if (f.select && f.type !== 'checkbox') f.select(); } }
+}
+function switchTab(k) { tab = k; history.replaceState(null, '', '#' + tab); renderMain(); rememberView(); scrollTo(0, 0); }
+function addPlace() {
+  const id = uid();
+  S.places.push({id, name: 'New place', people: S.kolPeople, acts: []});
+  const sec = 'pl-' + id; S.order[sec] = [];
+  for (const label of ['Getting there', 'Hotel', 'Meals', 'Local transport', 'Entry fees']) { const rid = 'c' + uid(); S.rows[rid] = {label, plan: '', basis: 'pp'}; S.order[sec].push(rid); }
+  VIEW.open[sec] = true;
+  changed();
+  if (tab !== 'budget') { tab = 'budget'; history.replaceState(null, '', '#budget'); }
+  renderMain();
+  const f = $(`[data-pname="${id}"]`); if (f) { f.scrollIntoView({block: 'center'}); f.focus(); f.select(); }
+}
+
+app.addEventListener('toggle', e => {
+  const el = e.target;
+  if (el.dataset && el.dataset.sec) VIEW.open[el.dataset.sec] = el.open;
+  else if (el.dataset && el.dataset.day !== undefined) VIEW.days[el.dataset.day] = el.open;
+  else return;
+  rememberView();
+}, true);
+app.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && e.target.matches('input.num, input.txt') && !e.target.closest('form')) { e.preventDefault(); e.target.blur(); }
+});
+app.addEventListener('change', e => {
+  const el = e.target, ds = el.dataset;
+  if (ds.item) { if (el.checked) S.done[ds.item] = true; else delete S.done[ds.item]; el.closest('label').classList.toggle('on', el.checked); }
+  else if (ds.list) { S.lists[ds.list] = el.checked; el.closest('label').classList.toggle('on', el.checked); }
+  else if (ds.act) { const v = el.value.trim(); if (v === '' || isNaN(+v)) delete S.actual[ds.act]; else S.actual[ds.act] = Math.max(0, +v); }
+  else if (ds.rname) { if (S.rows[ds.rname]) S.rows[ds.rname].label = el.value.trim(); }
+  else if (ds.rplan) { const v = el.value.trim(); if (S.rows[ds.rplan]) S.rows[ds.rplan].plan = v === '' || isNaN(+v) ? '' : Math.max(0, +v); }
+  else if (ds.rbasis) { if (S.rows[ds.rbasis]) S.rows[ds.rbasis].basis = el.value; changed(); rerender(); return; }
+  else if (ds.cut) { S.cut[ds.cut] = !el.checked; changed(); rerender(`[data-cut="${ds.cut}"]`); draw(); return; }
+  else if (ds.kp !== undefined) { const v = Math.round(+el.value); if (v >= 1) S.kolPeople = v; changed(); rerender(); return; }
+  else if (ds.pname) { const p = S.places.find(x => x.id === ds.pname); if (p) p.name = el.value.trim(); changed(); rerender(); return; }
+  else if (ds.ppl) { const p = S.places.find(x => x.id === ds.ppl), v = Math.round(+el.value); if (p && v >= 1) p.people = v; changed(); rerender(); return; }
+  else if (el.id === 'g') { const v = Math.round(+el.value); if (v >= 1) { S.group = v; app.querySelectorAll('[data-k=grp]').forEach(x => x.textContent = v); } changed(); rerender(); return; }
+  else if (el.id === 'rt') { const v = +el.value; if (v > 0) S.rate = v; changed(); rerender(); return; }
+  else return;
+  changed(); refresh();
+});
+let rmArm = null;
+app.addEventListener('click', e => {
+  const sm = e.target.closest('.stack .it small'); if (sm) { sm.classList.toggle('full'); return; }
+  const t = e.target.closest('button'); if (!t) return;
+  const ds = t.dataset;
+  if (ds.tab) switchTab(ds.tab);
+  else if (ds.go !== undefined) {
+    if (tab !== 'plan') switchTab('plan');
+    const d = $('#day-' + ds.go); d.open = true; d.scrollIntoView({behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth'});
+  }
+  else if (ds.doneitem) { S.done[ds.doneitem] = true; const cb = $(`input[data-item="${ds.doneitem}"]`); if (cb) { cb.checked = true; cb.closest('label').classList.add('on'); } changed(); refresh(); }
+  else if (ds.jump) { const g = $('#' + ds.jump); if (g) g.scrollIntoView({behavior: 'smooth'}); }
+  else if (ds.ins) {
+    const sec = ds.ins, o = order(sec), id = 'c' + uid();
+    S.rows[id] = {label: '', plan: '', basis: sec === 'kolkata' || sec.startsWith('pl-') ? 'pp' : 'group'};
+    const at = ds.at === 'end' ? o.length : Math.min(+ds.at, o.length);
+    o.splice(at, 0, id); VIEW.open[sec] = true; changed(); rerender(`[data-rname="${id}"]`);
+    const f = $(`[data-rname="${id}"]`); if (f) f.scrollIntoView({block: 'center'});
+  }
+  else if (ds.rm) {
+    const [sec, id] = ds.rm.split('|'), o = order(sec), i = o.indexOf(id);
+    if (i >= 0) o.splice(i, 1); delete S.rows[id]; delete S.actual[id]; changed(); rerender();
+  }
+  else if (ds.addpl !== undefined) addPlace();
+  else if (ds.rmpl) {
+    if (rmArm !== ds.rmpl) { rmArm = ds.rmpl; t.textContent = 'Tap again to remove'; setTimeout(() => { if (rmArm === ds.rmpl) { rmArm = null; t.textContent = 'Remove place'; } }, 4000); return; }
+    rmArm = null;
+    const sec = 'pl-' + ds.rmpl;
+    for (const id of order(sec)) { delete S.rows[id]; delete S.actual[id]; }
+    delete S.order[sec]; delete VIEW.open[sec];
+    const p = S.places.find(x => x.id === ds.rmpl); if (p) for (const a of p.acts) delete S.done['p' + p.id + '-' + a.id];
+    S.places = S.places.filter(x => x.id !== ds.rmpl); changed(); rerender();
+  }
+  else if (ds.rmact) {
+    const [pid, aid] = ds.rmact.split('|'), p = S.places.find(x => x.id === pid);
+    if (p) { p.acts = p.acts.filter(a => a.id !== aid); delete S.done['p' + pid + '-' + aid]; changed(); rerender(); }
+  }
+  else if (t.id === 'copy') {
+    const x = totals(), r = S.rate;
+    const lines = ['Sikkim–Darjeeling–Kolkata trip · totals', ...sections().filter(s => !secCut(s.key)).map(s => s.title + ': ' + inr(x.secs[s.key].proj) + ' per person'),
+      'Grand total per person: ' + inr(x.pp.proj) + ' (≈ ' + bdt(x.pp.proj * r) + ')', 'Whole group: ' + inr(x.grp.proj), 'Paid so far per person: ' + inr(x.pp.paid)];
+    if (S.cut.darjeeling) lines.push('(Darjeeling left out)');
+    navigator.clipboard.writeText(lines.join('\n')).then(() => $('#copied').textContent = 'Copied.', () => $('#copied').textContent = 'Copy was blocked; select the totals above instead.');
+  }
+});
+app.addEventListener('submit', e => {
+  const f = e.target; if (!f.classList.contains('addact')) return; e.preventDefault();
+  const p = S.places.find(x => x.id === f.dataset.pl), inp = f.querySelector('input'), text = inp.value.trim();
+  if (!p || !text) return;
+  p.acts.push({id: uid(), text}); changed(); rerender(`#place-${p.id} .addact input`);
+});
+addEventListener('hashchange', () => { const h = location.hash.slice(1); if (TABS.some(t => t[0] === h) && h !== tab) { tab = h; renderMain(); } });
+if (VIEW.y) requestAnimationFrame(() => scrollTo(0, VIEW.y));
+}
+</script>
+</body>
+</html>
