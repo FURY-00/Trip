@@ -40,7 +40,7 @@ const LS = 'sikkim-trip-v1';
 try { const l = JSON.parse(localStorage.getItem(LS) || 'null'); if (l && (l.updated || 0) > (S.updated || 0)) S = Object.assign(S, l); } catch (e) {}
 S.done ||= {}; S.actual ||= {}; S.lists ||= {}; S.rows ||= {}; S.order ||= {}; S.places ||= [];
 S.cut ||= {darjeeling: false, kolkata: false};
-S.group ||= D.group; S.rate ||= D.rate; S.kolPeople ||= S.group;
+S.group ||= D.group; S.rate ||= D.rate; S.kolPeople ||= S.group; S.secPeople ||= {};
 S.shop ||= []; if (S.shopInTotal === undefined) S.shopInTotal = false;
 const HEADSRC = "<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Sikkim trip tracker</title>\n<meta name=\"claude:search\" content=\"A phone-friendly trip companion for a December group tour of Darjeeling, Sikkim and Kolkata. It shows the day-by-day plan with tick boxes and a next-up card, and a budget where actual costs go next to the estimates, named expenses can be inserted anywhere, parts of the trip can be switched off, extra places can be added after Kolkata, a grand total per person and per group is shown in rupees and taka, and a shopping list with prices and bought ticks can be added to the total. It looks like a travel itinerary and expense tracker with a mountain route profile and a bottom tab bar.\">\n<link rel=\"preconnect\" href=\"https://fonts.googleapis.com\"><link rel=\"preconnect\" href=\"https://fonts.gstatic.com\" crossorigin>\n<link href=\"https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,400..800&display=swap\" rel=\"stylesheet\">\n";
 const START = new Date(2026, 11, 15);
@@ -82,7 +82,7 @@ if (Array.isArray(S.extra)) {
 }
 const placeOf = sec => S.places.find(p => 'pl-' + p.id === sec);
 const sections = () => [...KEYS.map(k => ({key: k, title: D.kinds[k]})), ...S.places.map((p, i) => ({key: 'pl-' + p.id, title: (String.fromCharCode(70 + i)) + '. ' + (p.name || 'New place'), place: p}))];
-const people = sec => sec === 'kolkata' ? S.kolPeople : sec.startsWith('pl-') ? (placeOf(sec)?.people || S.group) : S.group;
+const people = sec => sec === 'kolkata' ? S.kolPeople : sec.startsWith('pl-') ? (placeOf(sec)?.people || S.group) : (S.secPeople[sec] || S.group);
 function row(id) {
   const b = BASE[id];
   if (b) return {id, base: true, label: b.label, note: b.note, date: b.date, low: b.low, high: b.high, basis: b.basis, dj: DJ.has(id)};
@@ -422,6 +422,7 @@ function secHTML(s) {
       <label>People going <input class="num sm" type="number" inputmode="numeric" min="1" step="1" enterkeyhint="done" data-ppl="${p.id}" value="${p.people}"></label>
       <button class="lnk" data-rmpl="${p.id}">Remove place</button></div>`;
   else if (isK) head = `<div class="shead"><label>People going <input class="num sm" type="number" inputmode="numeric" min="1" step="1" enterkeyhint="done" data-kp value="${S.kolPeople}"></label></div>`;
+  else { const n = people(k); head = `<div class="shead"><label>People going <input class="num sm" type="number" inputmode="numeric" min="1" step="1" enterkeyhint="done" data-sp="${k}" value="${n}" aria-label="People going for ${esc(s.title)}"></label>${n !== S.group ? `<span class="mute" style="font-size:13px">Group is ${S.group}; set ${S.group} to follow it again</span>` : ''}</div>`; }
   const open = VIEW.open[k] ?? !PHONE;
   const rows = order(k).map((id, i) => rowHTML(k, id, i)).join('');
   return `<details class="bsec${isK ? ' k' : ''}${p ? ' pl' : ''}${cut ? ' seccut' : ''}" id="sec-${k}" data-sec="${k}" ${open ? 'open' : ''}>
@@ -463,7 +464,7 @@ function budget() {
       <details class="setd" data-sec="settings" ${VIEW.open.settings ? 'open' : ''}><summary>Settings · ${S.group} people · ৳${S.rate} per ₹1</summary>
         <div class="set"><label>People in group<input class="num" type="number" inputmode="numeric" min="1" step="1" enterkeyhint="done" id="g" value="${S.group}"></label>
         <label>৳ per ₹1<input class="num" type="number" inputmode="decimal" min="0.5" step="0.01" enterkeyhint="done" id="rt" value="${S.rate}"></label>
-        <p class="help" style="flex:1 1 240px">Group items take the whole group's total; the page splits it. Totals use your actual where entered, otherwise the middle of the estimate.</p></div></details>
+        <p class="help" style="flex:1 1 240px">Group items take the whole group's total; the page splits it by the people going in that section. Each section starts at this number until you change its own count. Totals use your actual where entered, otherwise the middle of the estimate.</p></div></details>
       <p class="help">Tap a section to open it. Type what you actually paid; use + on any row to add a named expense below it.</p>
     </div>
     ${sections().map(secHTML).join('')}
@@ -659,6 +660,7 @@ app.addEventListener('change', e => {
   else if (ds.rbasis) { if (S.rows[ds.rbasis]) S.rows[ds.rbasis].basis = el.value; changed(); rerender(); return; }
   else if (ds.cut) { S.cut[ds.cut] = !el.checked; changed(); rerender(`[data-cut="${ds.cut}"]`); draw(); return; }
   else if (ds.kp !== undefined) { const v = Math.round(+el.value); if (v >= 1) S.kolPeople = v; changed(); rerender(); return; }
+  else if (ds.sp) { const v = Math.round(+el.value); if (v >= 1) { if (v === S.group) delete S.secPeople[ds.sp]; else S.secPeople[ds.sp] = v; } changed(); rerender(); return; }
   else if (ds.pname) { const p = S.places.find(x => x.id === ds.pname); if (p) p.name = el.value.trim(); changed(); rerender(); return; }
   else if (ds.ppl) { const p = S.places.find(x => x.id === ds.ppl), v = Math.round(+el.value); if (p && v >= 1) p.people = v; changed(); rerender(); return; }
   else if (ds.sb) { const x = S.shop.find(i => i.id === ds.sb); if (x) x.bought = el.checked; el.closest('li').classList.toggle('on', el.checked); if ((VIEW.shopF || 'all') !== 'all') { changed(); rerender(); return; } }
